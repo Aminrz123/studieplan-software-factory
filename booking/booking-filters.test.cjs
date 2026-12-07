@@ -1,0 +1,146 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, 'bookings.js'), 'utf8');
+const today = new Date(2026, 11, 7, 0, 5);
+const todaysRows = [
+  ['Birk', '09:00', '10:00'],
+  ['Eg', '10:30', '12:00'],
+  ['Birk', '13:00', '14:30'],
+];
+
+function createPage() {
+  const rows = [];
+  const body = {
+    replaceChildren() { rows.length = 0; },
+    insertRow() {
+      const cells = [];
+      rows.push(cells);
+      return {
+        insertCell() {
+          const cell = {};
+          cells.push(cell);
+          return cell;
+        },
+      };
+    },
+  };
+  const table = { tBodies: [body], hidden: true };
+  const empty = { hidden: true };
+  const controls = {
+    '#filter-date': { value: '' },
+    '#filter-room': { value: '' },
+  };
+  const fields = { room: {}, date: {}, start: {}, end: {} };
+  let change;
+  let submit;
+  const elements = {
+    'booking-table': table,
+    'booking-empty': empty,
+    'booking-filters': {
+      querySelector(selector) { return controls[selector]; },
+      addEventListener(type, handler) {
+        assert.equal(type, 'change');
+        change = handler;
+      },
+    },
+    'booking-form': {
+      elements: fields,
+      addEventListener(type, handler) {
+        assert.equal(type, 'submit');
+        submit = handler;
+      },
+      reset() {
+        for (const field of Object.values(fields)) field.value = '';
+      },
+    },
+    'booking-error': {},
+    'booking-status': {},
+  };
+  vm.runInNewContext(source, {
+    Date: function () { return today; },
+    document: { getElementById(id) { return elements[id]; } },
+  });
+
+  return {
+    table,
+    empty,
+    readRows() { return rows.map((row) => row.map((cell) => cell.textContent)); },
+    setFilter(name, value) {
+      const control = controls[`#filter-${name}`];
+      control.value = value;
+      change({ target: control });
+    },
+    submit(booking) {
+      for (const [name, field] of Object.entries(fields)) field.value = booking[name];
+      submit({ preventDefault() {} });
+      assert.equal(elements['booking-status'].textContent, 'Bookingen er gemt.');
+    },
+  };
+}
+
+test('Tavlen starter med dagens bookinger fra alle rum og kan vende tilbage til standardvisningen', () => {
+  const page = createPage();
+  assert.deepEqual(page.readRows(), todaysRows);
+
+  page.setFilter('room', 'Birk');
+  assert.deepEqual(page.readRows(), [todaysRows[0], todaysRows[2]]);
+
+  page.setFilter('date', '2026-12-08');
+  assert.deepEqual(page.readRows(), []);
+  assert.equal(page.table.hidden, true);
+  assert.equal(page.empty.hidden, false);
+
+  page.setFilter('date', '');
+  assert.deepEqual(page.readRows(), [todaysRows[0], todaysRows[2]]);
+  assert.equal(page.table.hidden, false);
+  assert.equal(page.empty.hidden, true);
+
+  page.setFilter('room', '');
+  assert.deepEqual(page.readRows(), todaysRows);
+});
+
+test('Dato og rum kan kombineres, og nye bookinger vises efter starttid under aktive filtre', () => {
+  const page = createPage();
+  const date = '2026-12-08';
+  page.setFilter('date', date);
+  page.setFilter('room', 'Eg');
+  page.submit({ room: 'Eg', date, start: '13:00', end: '14:00' });
+  page.submit({ room: 'Birk', date, start: '11:00', end: '12:00' });
+  page.submit({ room: 'Eg', date, start: '09:00', end: '10:00' });
+
+  assert.deepEqual(page.readRows(), [['Eg', '09:00', '10:00'], ['Eg', '13:00', '14:00']]);
+  assert.equal(page.empty.hidden, true);
+
+  page.setFilter('room', '');
+  assert.deepEqual(page.readRows(), [
+    ['Eg', '09:00', '10:00'],
+    ['Birk', '11:00', '12:00'],
+    ['Eg', '13:00', '14:00'],
+  ]);
+});
+
+test('Filterfelterne og tomtilstanden ligger på bookingtavlen', () => {
+  const schedule = html.match(/<section aria-labelledby="schedule-title">([\s\S]*?)<\/section>/);
+  assert.ok(schedule);
+  assert.match(schedule[1], /id="booking-filters"/);
+  assert.match(schedule[1], /<input id="filter-date" type="date">/);
+  assert.match(schedule[1], /<select id="filter-room">\s*<option value="">Alle rum<\/option>/);
+  assert.match(schedule[1], /id="booking-empty" hidden>Der er ingen bookinger/);
+  assert.doesNotMatch(html.replace(schedule[0], ''), /id="(?:booking-filters|filter-date|filter-room)"/);
+});
+
+test('Scriptet aktiverer ikke filtre på en side uden bookingtavle', () => {
+  vm.runInNewContext(source, {
+    document: {
+      getElementById(id) {
+        assert.ok(['booking-table', 'booking-empty', 'booking-form'].includes(id));
+        return null;
+      },
+    },
+  });
+});
