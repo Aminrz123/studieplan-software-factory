@@ -1,0 +1,5 @@
+.env
+.factory/
+__pycache__/
+node_modules/
+

@@ -1,0 +1,79 @@
+{
+  "id": "BookingFactory02",
+  "name": "Software Factory · Start opgave",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Copenhagen"
+  },
+  "nodes": [
+    {
+      "id": "02-start-schedule",
+      "name": "Hvert minut",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02-start-manual",
+      "name": "Kør nu",
+      "position": [
+        0,
+        180
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "id": "02-start-logic",
+      "name": "Start opgave",
+      "position": [
+        280,
+        80
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst G = (path, method, data) => request('https://api.github.com/repos/' + $env.FACTORY_REPO + path, method, data, $env.FACTORY_GITHUB_TOKEN);\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst issues = (await open()).filter(owned);\nif (!issues.some(issue => has(issue, 'Building'))) {\n  for (const issue of issues.filter(issue => has(issue, 'Approved'))) {\n    const thread = await comments(issue);\n    const advice = thread.findLast(c => c.body.startsWith('<!-- factory:refine:'));\n    const approval = (await events(issue)).findLast(e => e.event === 'labeled' && e.label?.name === 'Approved' && e.actor?.login.toLowerCase() === owner.toLowerCase());\n    if (!advice || !approval || Date.parse(approval.created_at) < Date.parse(advice.created_at)) continue;\n    const dependencies = [...(issue.body ?? '').matchAll(/^Kræver: #([1-9]\\d*)\\s*$/gm)].map(m => Number(m[1]));\n    let blocked = false;\n    for (const dependency of dependencies) {\n      const linked = await G('/issues/' + dependency);\n      const pulls = await list('/pulls?state=closed&head=' + encodeURIComponent(owner + ':issue-' + dependency));\n      if (linked.state !== 'closed' || !pulls.some(p => p.merged_at && p.base.ref === 'main')) { blocked = true; break; }\n    }\n    if (blocked || !await state(issue, 'Approved', 'Building')) continue;\n    if ($env.FACTORY_MODE === 'manual') {\n      changes.push({ issue: issue.number, state: 'Building', mode: 'manual' });\n      break;\n    }\n    const job = issue.number + '-' + approval.id;\n    try {\n      await R('/run', 'POST', {\n        job, issue: issue.number,\n        spec: JSON.stringify({ title: issue.title, original: issue.body, approved: advice.body, ownerComments: thread.filter(human).map(c => c.body) })\n      });\n      changes.push({ issue: issue.number, state: 'Building', job });\n    } catch (error) {\n      await post(issue, '<!-- factory:dispatch -->\\nRunneren kunne ikke bekræfte start. Kontrollér runneren før retry.');\n      await state(issue, 'Building', 'Stuck');\n      throw error;\n    }\n    break;\n  }\n}\n\nreturn [{ json: { changes } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Hvert minut": {
+      "main": [
+        [
+          {
+            "node": "Start opgave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kør nu": {
+      "main": [
+        [
+          {
+            "node": "Start opgave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

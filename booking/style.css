@@ -1,0 +1,13 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #15292a;
+  background: #edf5f2;
+}
+body { margin: 0; }
+main { max-width: 62rem; margin: auto; padding: clamp(2rem, 8vw, 6rem) 1.5rem; }
+.eyebrow { color: #32655c; font-weight: 700; letter-spacing: .06em; }
+h1 { margin: 0; font-size: clamp(3rem, 9vw, 6rem); line-height: 1; }
+.intro { color: #445b56; font-size: 1.15rem; }
+section { margin-top: 2rem; background: white; border: 1px solid #cbdcd7; padding: 1.5rem; border-radius: 1rem; }
+
