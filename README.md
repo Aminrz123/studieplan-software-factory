@@ -14,7 +14,7 @@ Skriv en idé i GitHub. n8n forfiner den med lokal Ollama. Når ejeren godkender
 ## Kontrollér startsiden
 
 ```powershell
-node --test booking/*.test.cjs
+node --test booking/*.test.js
 python -m http.server 8090 --bind 127.0.0.1 --directory booking
 ```
 
@@ -23,7 +23,7 @@ python -m http.server 8090 --bind 127.0.0.1 --directory booking
 ## Kontrollér fabrikken
 
 ```powershell
-node --test n8n/check-workflows.cjs
+node --test n8n/check-workflows.js
 python runner/check_runner.py
 python runner/metrics.py
 ```

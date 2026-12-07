@@ -23,7 +23,7 @@ Runneren formidler n8ns GitHub-kald gennem et afgrænset lokalt API. GitHub-toke
 1. Start Ollama og tjek modellen med `ollama list`.
 2. Sæt FACTORY_REPO, FACTORY_KEY og evt. FACTORY_BIND og start python runner/server.py. Runnerens GitHub-adapter bruges også i manuel tilstand, hvor kodeagenten startes manuelt.
 3. Tilføj n8n/compose.factory.yml som override til det eksisterende Compose-projekt. Fabrikken er installeret på ejerens eksisterende n8n på port 5678. Importér de fire workflow-JSON-filer, og udgiv dem efter gennemgang. Sørg for, at kun betroede brugere kan redigere n8n-workflows.
-4. Kør `node n8n/build-workflows.cjs` efter ændring af workflow-kilde eller prompt. Importér de opdaterede JSON-filer efter review.
+4. Kør `node n8n/build-workflows.js` efter ændring af workflow-kilde eller prompt. Importér de opdaterede JSON-filer efter review.
 
 ## Basic A
 
