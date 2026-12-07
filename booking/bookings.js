@@ -21,6 +21,13 @@ function bookingsForDate(bookings, date) {
     .sort((first, second) => first.start.localeCompare(second.start));
 }
 
+function hasBookingConflict(bookings, candidate) {
+  return bookings.some((booking) =>
+    booking.room === candidate.room && booking.date === candidate.date &&
+    booking.start < candidate.end && candidate.start < booking.end
+  );
+}
+
 function renderBookings(table, emptyMessage, bookings) {
   const body = table.tBodies[0];
   body.replaceChildren();
@@ -39,10 +46,41 @@ function renderBookings(table, emptyMessage, bookings) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { createSampleBookings, bookingsForDate, renderBookings };
 } else {
-  const today = new Date();
-  renderBookings(
-    document.getElementById('booking-table'),
-    document.getElementById('booking-empty'),
-    bookingsForDate(createSampleBookings(today), today),
-  );
+  const bookings = createSampleBookings(new Date());
+  const table = document.getElementById('booking-table');
+  const emptyMessage = document.getElementById('booking-empty');
+  renderBookings(table, emptyMessage, bookingsForDate(bookings, new Date()));
+
+  const form = document.getElementById('booking-form');
+  if (form) {
+    const error = document.getElementById('booking-error');
+    const status = document.getElementById('booking-status');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      status.textContent = '';
+
+      const { room, date, start, end } = form.elements;
+      if (!room.value || !date.value || !start.value || !end.value) {
+        error.textContent = 'Vælg et rum, og udfyld dato, starttid og sluttid.';
+        return;
+      }
+      if (end.value <= start.value) {
+        error.textContent = 'Sluttiden skal være efter starttiden.';
+        return;
+      }
+
+      const candidate = { room: room.value, date: date.value, start: start.value, end: end.value };
+      if (hasBookingConflict(bookings, candidate)) {
+        error.textContent = 'Rummet er allerede booket i det valgte tidsrum.';
+        return;
+      }
+
+      bookings.push(candidate);
+      renderBookings(table, emptyMessage, bookingsForDate(bookings, new Date()));
+      error.textContent = '';
+      form.reset();
+      status.textContent = 'Bookingen er gemt.';
+    });
+  }
 }
