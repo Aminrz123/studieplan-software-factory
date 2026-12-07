@@ -3,10 +3,7 @@ const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const steps = [['01-refine', 'Forfin opgave'], ['02-start', 'Start opgave'], ['03-track', 'Følg review'], ['04-collect', 'Saml runnerresultater']];
 for (const [slug, name] of steps) {
-  const body = read('src/' + slug + '.js')
-    .replace('__PROMPT__', () => JSON.stringify(read('../prompts/refine-prompt.md').trim()))
-    .replace('__TEMPLATE__', () => JSON.stringify(read('../prompts/spec-template.md').trim()));
-  const jsCode = read('src/shared.js') + '\n' + body + '\nreturn [{ json: { changes } }];';
+  const jsCode = slug === '01-refine' ? null : read('src/shared.js') + '\n' + read('src/' + slug + '.js') + '\nreturn [{ json: { changes } }];';
   const trigger = 'Hvert minut';
   const manual = 'Kør nu';
   const flow = {
@@ -21,6 +18,11 @@ for (const [slug, name] of steps) {
     ],
     connections: Object.fromEntries([trigger, manual].map(node => [node, { main: [[{ node: name, type: 'main', index: 0 }]] }]))
   };
-  Object.getPrototypeOf(async function () {}).constructor(jsCode);
+  if (slug === '01-refine') {
+    flow.nodes.pop();
+    require('./refine-workflow.js')(flow, read);
+  } else {
+    Object.getPrototypeOf(async function () {}).constructor(jsCode);
+  }
   fs.writeFileSync(path.join(__dirname, slug + '.json'), JSON.stringify(flow, null, 2) + '\n');
 }
