@@ -11,3 +11,16 @@ h1 { margin: 0; font-size: clamp(3rem, 9vw, 6rem); line-height: 1; }
 .intro { color: #445b56; font-size: 1.15rem; }
 section { margin-top: 2rem; background: white; border: 1px solid #cbdcd7; padding: 1.5rem; border-radius: 1rem; }
 
+#booking-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#booking-table th,
+#booking-table td {
+  padding: .65rem .5rem;
+  border-bottom: 1px solid #cbdcd7;
+  text-align: left;
+}
+#booking-table td {
+  font-variant-numeric: tabular-nums;
+}

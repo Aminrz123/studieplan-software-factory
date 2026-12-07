@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Grupperum</title>
   <link rel="stylesheet" href="style.css">
+  <script src="bookings.js" defer></script>
 </head>
 <body>
   <main>
@@ -13,7 +14,17 @@
     <p class="intro">Book et lokale til gruppearbejde og se dagens aftaler.</p>
     <section aria-labelledby="schedule-title">
       <h2 id="schedule-title">Dagens bookinger</h2>
-      <p>Der er ingen bookinger endnu.</p>
+      <table id="booking-table" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Rum</th>
+            <th scope="col">Start</th>
+            <th scope="col">Slut</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p id="booking-empty" hidden>Der er ingen bookinger i dag.</p>
     </section>
   </main>
 </body>
