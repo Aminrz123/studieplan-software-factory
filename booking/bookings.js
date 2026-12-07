@@ -21,6 +21,13 @@ function bookingsForDate(bookings, date) {
     .sort((first, second) => first.start.localeCompare(second.start));
 }
 
+function hasBookingConflict(bookings, candidate) {
+  return bookings.some((booking) =>
+    booking.room === candidate.room && booking.date === candidate.date &&
+    booking.start < candidate.end && candidate.start < booking.end
+  );
+}
+
 function renderBookings(table, emptyMessage, bookings) {
   const body = table.tBodies[0];
   body.replaceChildren();
@@ -63,7 +70,13 @@ if (typeof module !== 'undefined' && module.exports) {
         return;
       }
 
-      bookings.push({ room: room.value, date: date.value, start: start.value, end: end.value });
+      const candidate = { room: room.value, date: date.value, start: start.value, end: end.value };
+      if (hasBookingConflict(bookings, candidate)) {
+        error.textContent = 'Rummet er allerede booket i det valgte tidsrum.';
+        return;
+      }
+
+      bookings.push(candidate);
       renderBookings(table, emptyMessage, bookingsForDate(bookings, new Date()));
       error.textContent = '';
       form.reset();
