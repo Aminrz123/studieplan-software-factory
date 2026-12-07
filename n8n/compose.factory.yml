@@ -1,0 +1,13 @@
+services:
+  n8n:
+    environment:
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: http,https
+      N8N_RUNNERS_TASK_TIMEOUT: "240"
+      FACTORY_REPO: "${FACTORY_REPO:?Set FACTORY_REPO}"
+      FACTORY_OWNER: "${FACTORY_OWNER:?Set FACTORY_OWNER}"
+      FACTORY_KEY: "${FACTORY_KEY:?Set FACTORY_KEY}"
+      FACTORY_RUNNER: http://host.docker.internal:8765
+      FACTORY_OLLAMA: http://host.docker.internal:11434
+      FACTORY_MODEL: "${FACTORY_MODEL:-llama3.1:8b}"
+      FACTORY_MODE: "${FACTORY_MODE:-auto}"

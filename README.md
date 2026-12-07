@@ -1,0 +1,28 @@
+# Software Factory til grupperumsbooking
+
+Skriv en idé i GitHub. n8n forfiner den med lokal Ollama. Når ejeren godkender, bygger Codex ændringen på `issue-N`. Ejeren gennemgår PR'en. Bookingtavlen i `booking/` er fabrikkens første produkt.
+
+## Find rundt
+
+- [Arkitektur og tilstande](docs/arkitektur.md)
+- [Eksamensdemo](docs/demo.md)
+- [Kørsler og testbeviser](docs/evaluering.md)
+- [Screenshots](docs/screenshots/README.md)
+- [Skabelon](prompts/spec-template.md) og [AI-prompt](prompts/refine-prompt.md)
+- [Opsætning](docs/opsaetning.md)
+
+## Kontrollér startsiden
+
+```powershell
+node --test booking/smoke.test.cjs
+python -m http.server 8090 --bind 127.0.0.1 --directory booking
+```
+
+Åbn http://127.0.0.1:8090 i browseren.
+
+## Godkendelsesflow
+
+1. Sæt labelen `Ideas` på et issue, som du selv har oprettet.
+2. Læs forfinelsen. Skriv en kommentar for at præcisere idéen eller erstat `Ready for approval` med `Approved`, når indholdet er klar.
+3. For en afhængighed bruges en selvstændig linje med fx `Kræver: #1`. Nummeret skal være lukket via en merget PR fra `issue-1` til `main`.
+4. Gennemgå PR'en, test selv og vælg merge, lukning eller en ny runde. Ved en ny runde skriver du feedback på issuet og erstatter `Your QA` med `Approved`.

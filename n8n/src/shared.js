@@ -20,8 +20,8 @@ function request(url, method = 'GET', body, token) {
     req.end(body === undefined ? undefined : JSON.stringify(body));
   });
 }
-const G = (path, method, data) => request('https://api.github.com/repos/' + $env.FACTORY_REPO + path, method, data, $env.FACTORY_GITHUB_TOKEN);
 const R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);
+const G = (path, method, data) => R('/github' + path, method, data);
 const owner = $env.FACTORY_OWNER;
 const S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];
 const names = issue => issue.labels.map(label => label.name);
