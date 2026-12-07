@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
+const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\r\n/g, '\n');
 const steps = [['01-refine', 'Forfin opgave'], ['02-start', 'Start opgave'], ['03-track', 'Følg review'], ['04-collect', 'Saml runnerresultater']];
 for (const [slug, name] of steps) {
   const trigger = 'Hvert minut';
