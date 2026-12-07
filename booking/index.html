@@ -39,7 +39,19 @@
       </form>
     </section>
     <section aria-labelledby="schedule-title">
-      <h2 id="schedule-title">Dagens bookinger</h2>
+      <h2 id="schedule-title">Bookingtavle</h2>
+      <div id="booking-filters" class="booking-fields">
+        <label for="filter-date">Dato (tomt felt viser i dag)
+          <input id="filter-date" type="date">
+        </label>
+        <label for="filter-room">Rum
+          <select id="filter-room">
+            <option value="">Alle rum</option>
+            <option value="Birk">Rum 1</option>
+            <option value="Eg">Rum 2</option>
+          </select>
+        </label>
+      </div>
       <table id="booking-table" hidden>
         <thead>
           <tr>
@@ -50,7 +62,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <p id="booking-empty" hidden>Der er ingen bookinger i dag.</p>
+      <p role="status"><span id="booking-empty" hidden>Der er ingen bookinger for det valgte rum og den valgte dato.</span></p>
     </section>
   </main>
 </body>

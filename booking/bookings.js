@@ -15,9 +15,9 @@ function createSampleBookings(date) {
   ];
 }
 
-function bookingsForDate(bookings, date) {
-  const key = localDateKey(date);
-  return bookings.filter((booking) => booking.date === key)
+function bookingsForDate(bookings, date, room = '') {
+  const key = typeof date === 'string' ? date : localDateKey(date);
+  return bookings.filter((booking) => booking.date === key && (!room || booking.room === room))
     .sort((first, second) => first.start.localeCompare(second.start));
 }
 
@@ -51,7 +51,20 @@ if (typeof module !== 'undefined' && module.exports) {
   const bookings = createSampleBookings(new Date());
   const table = document.getElementById('booking-table');
   const emptyMessage = document.getElementById('booking-empty');
-  renderBookings(table, emptyMessage, bookingsForDate(bookings, new Date()));
+  const filters = table && document.getElementById('booking-filters');
+  const filterDate = filters && filters.querySelector('#filter-date');
+  const filterRoom = filters && filters.querySelector('#filter-room');
+
+  function updateSchedule() {
+    if (!table || !emptyMessage) return;
+
+    const date = filterDate?.value || new Date();
+    const room = filterRoom?.value || '';
+    renderBookings(table, emptyMessage, bookingsForDate(bookings, date, room));
+  }
+
+  filters?.addEventListener('change', updateSchedule);
+  updateSchedule();
 
   const form = document.getElementById('booking-form');
   if (form) {
@@ -79,7 +92,7 @@ if (typeof module !== 'undefined' && module.exports) {
       }
 
       bookings.push(candidate);
-      renderBookings(table, emptyMessage, bookingsForDate(bookings, new Date()));
+      updateSchedule();
       error.textContent = '';
       form.reset();
       status.textContent = 'Bookingen er gemt.';
