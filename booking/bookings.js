@@ -28,13 +28,15 @@ function hasBookingConflict(bookings, candidate) {
   );
 }
 
+const roomLabels = new Map([['Birk', 'Rum 1'], ['Eg', 'Rum 2']]);
+
 function renderBookings(table, emptyMessage, bookings) {
   const body = table.tBodies[0];
   body.replaceChildren();
 
   for (const { room, start, end } of bookings) {
     const row = body.insertRow();
-    row.insertCell().textContent = room;
+    row.insertCell().textContent = roomLabels.get(room) ?? room;
     row.insertCell().textContent = start;
     row.insertCell().textContent = end;
   }
