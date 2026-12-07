@@ -39,16 +39,101 @@
       "parameters": {}
     },
     {
-      "id": "03-track-logic",
-      "name": "Følg review",
+      "id": "03-track-2",
+      "name": "Hent GitHub-issues",
       "position": [
-        280,
+        240,
+        80
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/issues?state=all&sort=updated&direction=desc&per_page=100\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.length < 100 }}"
+            }
+          }
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "03-track-3",
+      "name": "Hent pull requests",
+      "position": [
+        480,
+        80
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/pulls?state=all&sort=updated&direction=desc&per_page=100\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.length < 100 }}"
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "03-track-4",
+      "name": "Opdatér status efter review",
+      "position": [
+        720,
         80
       ],
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst G = (path, method, data) => R('/github' + path, method, data);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst closed = await list('/issues?state=closed&sort=updated&direction=desc');\nfor (const issue of closed.filter(owned)) {\n  const active = S.find(label => has(issue, label));\n  if (active && active !== 'Done' && await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done' });\n}\nconst pulls = await list('/pulls?state=all&sort=updated&direction=desc');\nfor (const issue of (await open()).filter(owned)) {\n  const pull = pulls.find(pr => pr.base.ref === 'main' && pr.head.repo?.full_name === $env.FACTORY_REPO && pr.head.ref === 'issue-' + issue.number);\n  const active = S.find(label => has(issue, label));\n  if (pull?.merged_at && active && active !== 'Done') {\n    if (await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done', pr: pull.html_url });\n  } else if ($env.FACTORY_MODE === 'manual' && pull?.state === 'open' && active === 'Building') {\n    if (await state(issue, active, 'Your QA')) changes.push({ issue: issue.number, state: 'Your QA', pr: pull.html_url });\n  } else if (active === 'Your QA' && pull?.state === 'closed') {\n    if (await state(issue, active, 'Done')) {\n      await G('/issues/' + issue.number, 'PATCH', { state: 'closed', state_reason: 'not_planned' });\n      changes.push({ issue: issue.number, state: 'Done', pr: pull.html_url });\n    }\n  }\n}\n\nreturn [{ json: { changes } }];"
+        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst G = (path, method, data) => R('/github' + path, method, data);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst issues = ($(\"Hent GitHub-issues\").all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json])).filter(issue => issue.user);\nconst pulls = ($(\"Hent pull requests\").all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json])).filter(pull => pull.base);\nconst closed = issues.filter(issue => issue.state === 'closed');\nfor (const issue of closed.filter(owned)) {\n  const active = S.find(label => has(issue, label));\n  if (active && active !== 'Done' && await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done' });\n}\nfor (const issue of issues.filter(issue => issue.state === 'open' && owned(issue))) {\n  const pull = pulls.find(pr => pr.base.ref === 'main' && pr.head.repo?.full_name === $env.FACTORY_REPO && pr.head.ref === 'issue-' + issue.number);\n  const active = S.find(label => has(issue, label));\n  if (pull?.merged_at && active && active !== 'Done') {\n    if (await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done', pr: pull.html_url });\n  } else if ($env.FACTORY_MODE === 'manual' && pull?.state === 'open' && active === 'Building') {\n    if (await state(issue, active, 'Your QA')) changes.push({ issue: issue.number, state: 'Your QA', pr: pull.html_url });\n  } else if (active === 'Your QA' && pull?.state === 'closed') {\n    if (await state(issue, active, 'Done')) {\n      await G('/issues/' + issue.number, 'PATCH', { state: 'closed', state_reason: 'not_planned' });\n      changes.push({ issue: issue.number, state: 'Done', pr: pull.html_url });\n    }\n  }\n}\n\nreturn [{ json: { changes } }];"
       }
     }
   ],
@@ -57,7 +142,7 @@
       "main": [
         [
           {
-            "node": "Følg review",
+            "node": "Hent GitHub-issues",
             "type": "main",
             "index": 0
           }
@@ -68,7 +153,29 @@
       "main": [
         [
           {
-            "node": "Følg review",
+            "node": "Hent GitHub-issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent GitHub-issues": {
+      "main": [
+        [
+          {
+            "node": "Hent pull requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent pull requests": {
+      "main": [
+        [
+          {
+            "node": "Opdatér status efter review",
             "type": "main",
             "index": 0
           }

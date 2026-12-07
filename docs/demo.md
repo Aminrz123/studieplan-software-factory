@@ -23,3 +23,13 @@ Polling er valgt, fordi n8n kører lokalt uden offentligt webhook-endpoint. Fors
 7. **Sæt Ready for approval** viser, hvor du overtager. Du læser forslaget og vælger, om opgaven skal godkendes.
 
 Du kan sige: »n8n henter idéen fra GitHub, Ollama gør den mere konkret, og n8n skriver forslaget tilbage. Derefter beslutter jeg, om opgaven er klar.«
+
+## Vis resten af fabrikken
+
+| Workflow | Det du kan pege på i n8n |
+|---|---|
+| [Start opgave](http://localhost:5678/workflow/BookingFactory02) | GitHub-issues → vælg en godkendt opgave → Building. I Basic A starter du selv agenten. I Basic B kalder noden Start runneren automatisk. |
+| [Saml runnerresultater](http://localhost:5678/workflow/BookingFactory04) | Hent runnerens svar. Et færdigt resultat giver en PR og Your QA. Spørgsmål og fejl skrives på issuet. |
+| [Følg review](http://localhost:5678/workflow/BookingFactory03) | Hent issues og pull requests. Når du har merget, markerer fabrikken issuet som Done. |
+
+**Huskeregel:** En model forfiner idéen. Runneren starter agenten. GitHub viser resultatet. Du bestemmer, hvad der kommer på main.

@@ -1,4 +1,4 @@
-const issues = (await open()).filter(owned);
+const issues = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]).filter(issue => issue.user && owned(issue));
 if (!issues.some(issue => has(issue, 'Building'))) {
   for (const issue of issues.filter(issue => has(issue, 'Approved'))) {
     const thread = await comments(issue);
@@ -12,23 +12,15 @@ if (!issues.some(issue => has(issue, 'Building'))) {
       const pulls = await list('/pulls?state=closed&head=' + encodeURIComponent(owner + ':issue-' + dependency));
       if (linked.state !== 'closed' || !pulls.some(p => p.merged_at && p.base.ref === 'main')) { blocked = true; break; }
     }
-    if (blocked || !await state(issue, 'Approved', 'Building')) continue;
-    if ($env.FACTORY_MODE === 'manual') {
-      changes.push({ issue: issue.number, state: 'Building', mode: 'manual' });
-      break;
-    }
-    const job = issue.number + '-' + approval.id;
-    try {
-      await R('/run', 'POST', {
-        job, issue: issue.number,
-        spec: JSON.stringify({ title: issue.title, original: issue.body, approved: advice.body, ownerComments: thread.filter(human).map(c => c.body) })
-      });
-      changes.push({ issue: issue.number, state: 'Building', job });
-    } catch (error) {
-      await post(issue, '<!-- factory:dispatch -->\nRunneren kunne ikke bekræfte start. Kontrollér runneren før retry.');
-      await state(issue, 'Building', 'Stuck');
-      throw error;
-    }
-    break;
+    if (blocked) continue;
+    const current = await G('/issues/' + issue.number);
+    if (!has(current, 'Approved') || names(current).filter(name => S.includes(name)).length !== 1) continue;
+    return [{ json: {
+      job: issue.number + '-' + approval.id,
+      issue: issue.number,
+      labels: names(current).filter(name => !S.includes(name)),
+      spec: JSON.stringify({ title: current.title, original: current.body, approved: advice.body, ownerComments: thread.filter(human).map(c => c.body) })
+    } }];
   }
 }
+return [];

@@ -1,10 +1,9 @@
-const closed = await list('/issues?state=closed&sort=updated&direction=desc');
+const closed = issues.filter(issue => issue.state === 'closed');
 for (const issue of closed.filter(owned)) {
   const active = S.find(label => has(issue, label));
   if (active && active !== 'Done' && await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done' });
 }
-const pulls = await list('/pulls?state=all&sort=updated&direction=desc');
-for (const issue of (await open()).filter(owned)) {
+for (const issue of issues.filter(issue => issue.state === 'open' && owned(issue))) {
   const pull = pulls.find(pr => pr.base.ref === 'main' && pr.head.repo?.full_name === $env.FACTORY_REPO && pr.head.ref === 'issue-' + issue.number);
   const active = S.find(label => has(issue, label));
   if (pull?.merged_at && active && active !== 'Done') {

@@ -2,11 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-const { nodes } = require('./02-start.json');
-const execute = new AsyncFunction('require', '$env', nodes.find(node => node.type.endsWith('.code')).parameters.jsCode);
+const { nodes, connections } = require('./02-start.json');
+const execute = new AsyncFunction('require', '$env', '$input', nodes.find(node => node.name === 'Vælg en godkendt opgave').parameters.jsCode);
 
 function exercise(mode, actor, initial = 'Approved') {
-  const calls = [];
   const issue = { number: 2, title: 'Book et rum', body: 'En formular', user: { login: 'owner' }, labels: [{ name: initial }] };
   const git = '/github/issues';
   const responses = {
@@ -22,9 +21,8 @@ function exercise(mode, actor, initial = 'Approved') {
       const key = options.method + ' ' + new URL(url).pathname;
       const req = new EventEmitter();
       req.setTimeout = () => req;
-      req.end = raw => {
+      req.end = () => {
         assert.ok(Object.hasOwn(responses, key), key);
-        calls.push([key, raw && JSON.parse(raw)]);
         const res = new EventEmitter();
         res.statusCode = 200;
         res.setEncoding = () => res;
@@ -35,21 +33,24 @@ function exercise(mode, actor, initial = 'Approved') {
       return req;
     }
   };
-  return execute(() => transport, { FACTORY_OWNER: 'owner', FACTORY_MODE: mode, FACTORY_RUNNER: 'http://local' }).then(() => calls);
+  return execute(() => transport, { FACTORY_OWNER: 'owner', FACTORY_MODE: mode, FACTORY_RUNNER: 'http://local' }, { all: () => [{ json: issue }] });
 }
 
-test('Basic A sætter Building; mennesket starter agenten', async () => {
-  const calls = await exercise('manual', 'owner');
-  assert.deepEqual(calls.at(-1), ['PUT /github/issues/2/labels', { labels: ['Building'] }]);
+test('Basic A sætter Building på hovedstien og har en tom manuel udgang', async () => {
+  const [selected] = await exercise('manual', 'owner');
+  assert.equal(selected.json.issue, 2);
+  assert.equal(connections['Vælg en godkendt opgave'].main[0][0].node, 'Sæt Building');
+  assert.equal(connections['Starter runneren automatisk?'].main[0][0].node, 'Start runneren');
+  assert.equal(connections['Starter runneren automatisk?'].main[1], undefined);
 });
 
-test('Basic B sender kun ejerens godkendte issue til runneren', async () => {
-  const calls = await exercise('auto', 'owner');
-  assert.equal(calls.at(-1)[0], 'POST /run');
-  assert.equal(calls.at(-1)[1].job, '2-8');
+test('Basic B får job-id og specifikation fra den godkendte opgave', async () => {
+  const [selected] = await exercise('auto', 'owner');
+  assert.equal(selected.json.job, '2-8');
+  assert.match(selected.json.spec, /Specifikation/);
 });
 
-test('En tredjeparts godkendelse eller en aktiv kørsel starter ikke agenten', async () => {
-  assert.ok(!(await exercise('auto', 'visitor')).some(([key]) => key.startsWith('POST')));
-  assert.ok(!(await exercise('auto', 'owner', 'Building')).some(([key]) => key.startsWith('POST')));
+test('En tredjeparts godkendelse eller en aktiv kørsel vælger ingen opgave', async () => {
+  assert.deepEqual(await exercise('auto', 'visitor'), []);
+  assert.deepEqual(await exercise('auto', 'owner', 'Building'), []);
 });
