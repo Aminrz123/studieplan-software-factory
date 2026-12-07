@@ -1,5 +1,8 @@
 const specificationPrompt = __PROMPT__;
 const template = __TEMPLATE__;
+const fields = template.trim().split('\n').map(line => line.slice(3));
+const schema = { type: 'object', additionalProperties: false, required: fields,
+  properties: Object.fromEntries(fields.map(name => [name, { type: 'string' }])) };
 for (const issue of (await open()).filter(owned)) {
   const active = S.find(label => has(issue, label));
   if (!['Ideas','Refining','Ready for approval','Waiting for you'].includes(active)) continue;
@@ -16,17 +19,18 @@ for (const issue of (await open()).filter(owned)) {
   if (active !== 'Refining' && !await state(issue, active, 'Refining')) continue;
   if (!thread.some(c => c.body.startsWith(marker))) {
     const response = await request($env.FACTORY_OLLAMA + '/api/chat', 'POST', {
-      model: $env.FACTORY_MODEL, stream: false, options: { temperature: 0.1, num_predict: 650 },
+      model: $env.FACTORY_MODEL, stream: false, format: schema, options: { temperature: 0.1, num_predict: 420 },
       messages: [
-        { role: 'system', content: specificationPrompt + '\n\n' + template },
+        { role: 'system', content: specificationPrompt + '\n\nReturnér et JSON-objekt. Brug overskrifterne som feltnavne. Skriv kun indholdet som feltværdier.\n\n' + template },
         { role: 'user', content: JSON.stringify({ title: issue.title, idea: issue.body, comments: updates.map(c => c.body) }).slice(0, 15000) }
       ]
     });
-    const advice = response.message.content.trim();
-    const headings = [...advice.matchAll(/^## (.+)$/gm)].map(match => match[1]).join('\n');
-    if (headings !== template.trim().replace(/^## /gm, '')) throw new Error('Modellen fulgte ikke de faste overskrifter for #' + issue.number);
+    const output = JSON.parse(response.message.content);
+    if (fields.some(field => typeof output[field] !== 'string' || !output[field].trim())) throw new Error('Modellen returnerede et tomt felt for #' + issue.number);
+    const advice = fields.map(field => '## ' + field + '\n' + output[field].trim()).join('\n\n');
     await post(issue, marker + '\n' + advice);
     changes.push({ issue: issue.number, state: 'Ready for approval', model: $env.FACTORY_MODEL, advice });
   }
   await state(issue, 'Refining', 'Ready for approval');
+  break;
 }

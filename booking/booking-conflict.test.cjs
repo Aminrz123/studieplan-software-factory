@@ -96,7 +96,7 @@ test('Bookinger må mødes på samme minut, og en rettelse fjerner konfliktbeske
     page.submit({ ...sample, start, end });
     assert.equal(page.error.textContent, '');
     assert.equal(page.status.textContent, 'Bookingen er gemt.');
-    assert.ok(page.readRows().some((row) => row[0] === sample.room && row[1] === start && row[2] === end));
+    assert.ok(page.readRows().some((row) => row[0] === 'Rum 1' && row[1] === start && row[2] === end));
   }
 });
 
@@ -107,8 +107,8 @@ test('Samme tid kan bookes i et andet rum', () => {
   assert.equal(page.error.textContent, '');
   assert.equal(page.status.textContent, 'Bookingen er gemt.');
   assert.deepEqual(page.readRows().filter((row) => row[1] === sample.start), [
-    ['Birk', '09:00', '10:00'],
-    ['Eg', '09:00', '10:00'],
+    ['Rum 1', '09:00', '10:00'],
+    ['Rum 2', '09:00', '10:00'],
   ]);
 });
 
@@ -128,5 +128,5 @@ test('Samme rum og tid kan bookes på en anden dato og giver konflikt ved gentag
 
   page.setToday(new Date(2026, 11, 8));
   page.submit({ ...candidate, start: '10:00', end: '11:00' });
-  assert.deepEqual(page.readRows(), [['Birk', '09:00', '10:00'], ['Birk', '10:00', '11:00']]);
+  assert.deepEqual(page.readRows(), [['Rum 1', '09:00', '10:00'], ['Rum 1', '10:00', '11:00']]);
 });

@@ -59,9 +59,9 @@ test('Siden indlæser scriptet og viser rum, start og slut i tre rækker', () =>
   });
 
   assert.deepEqual(rows.map((row) => row.map((cell) => cell.textContent)), [
-    ['Birk', '09:00', '10:00'],
-    ['Eg', '10:30', '12:00'],
-    ['Birk', '13:00', '14:30'],
+    ['Rum 1', '09:00', '10:00'],
+    ['Rum 2', '10:30', '12:00'],
+    ['Rum 1', '13:00', '14:30'],
   ]);
   assert.equal(table.hidden, false);
   assert.equal(empty.hidden, true);

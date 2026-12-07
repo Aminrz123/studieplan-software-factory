@@ -1,0 +1,7 @@
+n8n på localhost:5678 — verificeret 7. december 2026
+Readiness HTTP 200
+Aktive fabriksworkflows, udlæst med n8n list:workflow --active=true
+BookingFactory01|Software Factory · Forfin opgave
+BookingFactory02|Software Factory · Start opgave
+BookingFactory03|Software Factory · Følg review
+BookingFactory04|Software Factory · Saml runnerresultater

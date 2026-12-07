@@ -75,6 +75,8 @@ test('Formularen har to rumvalg og påkrævede felter til dato og tider', () => 
   const form = html.match(/<form id="booking-form" novalidate>([\s\S]*?)<\/form>/)[1];
   assert.match(form, /<select id="room" name="room" required>/);
   assert.deepEqual([...form.matchAll(/<option value="([^"]*)"/g)].map((match) => match[1]), ['', 'Birk', 'Eg']);
+  assert.match(form, /<option value="Birk">Rum 1<\/option>/);
+  assert.match(form, /<option value="Eg">Rum 2<\/option>/);
   assert.match(form, /<input id="date" name="date" type="date" required>/);
   assert.match(form, /<input id="start" name="start" type="time" required>/);
   assert.match(form, /<input id="end" name="end" type="time" required>/);
@@ -101,7 +103,7 @@ test('Formularen viser en fejl for hvert manglende felt og for samme eller tidli
   assert.equal(page.error.textContent, '');
   assert.equal(page.status.textContent, 'Bookingen er gemt.');
   assert.ok(Object.values(page.fields).every((field) => field.value === ''));
-  assert.deepEqual(page.readRows(), [['Eg', '08:00', '08:30'], ...initialRows]);
+  assert.deepEqual(page.readRows(), [['Rum 2', '08:00', '08:30'], ...initialRows]);
 });
 
 test('En booking til en anden dato gemmes og vises først i oversigten på den dato', () => {
@@ -113,5 +115,5 @@ test('En booking til en anden dato gemmes og vises først i oversigten på den d
 
   page.setToday(new Date(2026, 11, 8));
   page.submit({ room: 'Birk', date: '2026-12-08', start: '08:15', end: '08:45' });
-  assert.deepEqual(page.readRows(), [['Eg', '08:00', '08:30'], ['Birk', '08:15', '08:45']]);
+  assert.deepEqual(page.readRows(), [['Rum 2', '08:00', '08:30'], ['Rum 1', '08:15', '08:45']]);
 });
