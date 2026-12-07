@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: Formularen har to rumvalg og påkrævede felter til dato og tider
+ok 1 - Formularen har to rumvalg og påkrævede felter til dato og tider
+  ---
+  duration_ms: 4.013842
+  type: 'test'
+  ...
+# Subtest: Formularen viser en fejl for hvert manglende felt og for samme eller tidligere sluttid
+ok 2 - Formularen viser en fejl for hvert manglende felt og for samme eller tidligere sluttid
+  ---
+  duration_ms: 20.057025
+  type: 'test'
+  ...
+# Subtest: En booking til en anden dato gemmes og vises først i oversigten på den dato
+ok 3 - En booking til en anden dato gemmes og vises først i oversigten på den dato
+  ---
+  duration_ms: 1.489269
+  type: 'test'
+  ...
+# Subtest: Prøvebookinger bruger den lokale dato og sorteres uden at ændre kilden
+ok 4 - Prøvebookinger bruger den lokale dato og sorteres uden at ændre kilden
+  ---
+  duration_ms: 18.716939
+  type: 'test'
+  ...
+# Subtest: Siden indlæser scriptet og viser rum, start og slut i tre rækker
+ok 5 - Siden indlæser scriptet og viser rum, start og slut i tre rækker
+  ---
+  duration_ms: 11.88119
+  type: 'test'
+  ...
+# Subtest: En dato uden bookinger viser beskeden og fjerner tidligere rækker
+ok 6 - En dato uden bookinger viser beskeden og fjerner tidligere rækker
+  ---
+  duration_ms: 0.282893
+  type: 'test'
+  ...
+# Subtest: Startsiden er på dansk og har en navngivet bookingoversigt
+ok 7 - Startsiden er på dansk og har en navngivet bookingoversigt
+  ---
+  duration_ms: 5.751333
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 186.324522

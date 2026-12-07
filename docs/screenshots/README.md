@@ -1,8 +1,13 @@
 # Screenshots
 
-- [01 · Bookingtavlens startside](01-booking-startside.png)
-- [02 · Issue #1 med den faktiske AI-forfinelse](02-issue-forfinelse.jpg)
-- [03 · PR #6 med runnerens egne testresultater](03-pr-6-tests.jpg)
-- [04 · Bookingtavlen efter PR #6](04-bookingtavle-efter-pr-6.jpg)
+- [01 booking startside](01-booking-startside.png)
+- [02 issue forfinelse](02-issue-forfinelse.jpg)
+- [03 pr 6 tests](03-pr-6-tests.jpg)
+- [04 bookingtavle efter pr 6](04-bookingtavle-efter-pr-6.jpg)
+- [05 bookingformular fejl](05-bookingformular-fejl.jpg)
+- [06 bookingformular gemt](06-bookingformular-gemt.jpg)
+- [07 projekt i vscode](07-projekt-i-vscode.jpg)
+- [08 dobbeltbooking afvist](08-dobbeltbooking-afvist.jpg)
+- [09 n8n start opgave 5678](09-n8n-start-opgave-5678.jpg)
 
-Billederne stammer fra den lokale demo, det private GitHub-repo og de faktiske kørsler.
+Screenshots fra browser, GitHub, n8n og VS Code.

@@ -1,5 +1,7 @@
 # Arkitektur
 
+![Fra idé til review](arkitektur.png)
+
 ```mermaid
 flowchart LR
   H["Ejer"] -->|"Idé, godkendelse og review"| G["GitHub · issue, labels og PR"]

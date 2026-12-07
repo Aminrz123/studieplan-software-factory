@@ -14,11 +14,21 @@ Skriv en idé i GitHub. n8n forfiner den med lokal Ollama. Når ejeren godkender
 ## Kontrollér startsiden
 
 ```powershell
-node --test booking/smoke.test.cjs
+node --test booking/*.test.cjs
 python -m http.server 8090 --bind 127.0.0.1 --directory booking
 ```
 
 Åbn http://127.0.0.1:8090 i browseren.
+
+## Kontrollér fabrikken
+
+```powershell
+node --test n8n/check-workflows.cjs
+python runner/check_runner.py
+python runner/metrics.py
+```
+
+Genstart værtsrunneren efter en Windows-genstart med `./runner/start-local.ps1`, når n8n-containeren er i gang.
 
 ## Godkendelsesflow
 
