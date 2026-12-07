@@ -11,3 +11,10 @@
 - [09 n8n start opgave 5678](09-n8n-start-opgave-5678.jpg)
 
 Screenshots fra browser, GitHub, n8n og VS Code.
+
+## De opdaterede n8n-workflows
+
+- [Forfin opgave og Ollama](10-n8n-forfin-visuelt.jpg)
+- [Saml runnerresultater](11-n8n-runnerresultater-visuelt.jpg)
+- [Start opgave](12-n8n-start-visuelt.jpg)
+- [Følg review](13-n8n-review-visuelt.jpg)
