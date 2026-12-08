@@ -27,7 +27,12 @@ Runneren formidler n8ns GitHub-kald gennem et afgrænset lokalt API. GitHub-toke
 
 ## Basic A
 
-Brug `FACTORY_MODE=manual`. Når et issue står i `Building`, opret `issue-N` ud fra main. Start Codex i dit checkout med specifikationen og `prompts/build-prompt.md`. Svar direkte ved spørgsmål. Kør tests, push branch og opret PR mod main med `Closes #N`. Track-workflowet flytter issuet til QA.
+1. Sæt `FACTORY_MODE=manual` i miljøet, og genskab n8n-containeren med samme Compose-filer som ved installationen. Behold runneren kørende, så n8n kan læse og opdatere GitHub.
+2. Opret et GitHub-issue med `Ideas`. Læs n8ns forslag, når issuet får `Ready for approval`. Erstat labelen med `Approved`, hvis du godkender forslaget.
+3. Når n8n har sat `Building`, opret en branch `issue-N` fra den nyeste `main` i et rent checkout. Start selv en ny Codex-chat i det checkout.
+4. Indsæt den godkendte specifikation og skriv fx: »Implementér denne opgave i `booking/`. Spørg mig, hvis noget er uklart. Kør `node --test booking/*.test.js`. Vis mig ændringen og testresultatet.«
+5. Gennemgå ændringen, push branchen, og opret en PR til `main` med `Closes #N`. Track-workflowet sætter `Your QA`. Gennemgå PR'en i GitHub, og merge den, hvis du godkender ændringen. Track-workflowet registrerer derefter `Done`.
+6. Gem skærmbilleder af din manuelle start, testresultatet og PR-reviewet i `docs/screenshots/`. Sæt `FACTORY_MODE=auto`, og genskab n8n-containeren med samme Compose-filer, når du går tilbage til Basic B.
 
 ## Basic B
 
