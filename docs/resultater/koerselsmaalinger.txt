@@ -2,4 +2,6 @@ Issue | Forsøg | Spørgsmål | Stuck | Første forsøg OK | Varigheder i sek.
 #1 | 2 | 0 | 1 | nej | 11.9, 54.1
 #2 | 1 | 0 | 0 | ja | 78.7
 #3 | 1 | 0 | 0 | ja | 59.0
-Median for 4 afsluttede forsøg med tidsmåling: 56.5 sek.
+#4 | 1 | 0 | 0 | ja | 81.5
+#5 | 1 | 0 | 1 | nej | 81.8
+Median for 6 afsluttede forsøg med tidsmåling: 68.8 sek.

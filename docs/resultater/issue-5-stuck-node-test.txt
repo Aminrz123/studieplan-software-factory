@@ -1,0 +1,154 @@
+ato og rum kan kombineres, og nye bookinger vises efter starttid under aktive filtre
+  ---
+  duration_ms: 2.833975
+  type: 'test'
+  ...
+# Subtest: Filterfelterne og tomtilstanden ligger på bookingtavlen
+ok 7 - Filterfelterne og tomtilstanden ligger på bookingtavlen
+  ---
+  duration_ms: 1.245602
+  type: 'test'
+  ...
+# Subtest: Scriptet aktiverer ikke filtre på en side uden bookingtavle
+ok 8 - Scriptet aktiverer ikke filtre på en side uden bookingtavle
+  ---
+  duration_ms: 3.453227
+  type: 'test'
+  ...
+# Subtest: Formularen har to rumvalg og påkrævede felter til dato og tider
+ok 9 - Formularen har to rumvalg og påkrævede felter til dato og tider
+  ---
+  duration_ms: 4.848956
+  type: 'test'
+  ...
+# Subtest: Formularen viser en fejl for hvert manglende felt og for samme eller tidligere sluttid
+ok 10 - Formularen viser en fejl for hvert manglende felt og for samme eller tidligere sluttid
+  ---
+  duration_ms: 17.491498
+  type: 'test'
+  ...
+# Subtest: En booking til en anden dato gemmes og vises først i oversigten på den dato
+ok 11 - En booking til en anden dato gemmes og vises først i oversigten på den dato
+  ---
+  duration_ms: 1.34906
+  type: 'test'
+  ...
+# Subtest: Prøvebookinger vises ved første åbning, og bookinger bevares efter genindlæsning
+ok 12 - Prøvebookinger vises ved første åbning, og bookinger bevares efter genindlæsning
+  ---
+  duration_ms: 30.592834
+  type: 'test'
+  ...
+# Subtest: En gemt tom liste giver en tom tavle uden prøvebookinger
+ok 13 - En gemt tom liste giver en tom tavle uden prøvebookinger
+  ---
+  duration_ms: 2.741805
+  type: 'test'
+  ...
+# Subtest: Siden kan gemme igen efter ugyldig JSON eller en forkert datastruktur
+ok 14 - Siden kan gemme igen efter ugyldig JSON eller en forkert datastruktur
+  ---
+  duration_ms: 8.912794
+  type: 'test'
+  ...
+# Subtest: Gyldige bookinger indlæses sammen med lagerdata, der indeholder ugyldige poster
+ok 15 - Gyldige bookinger indlæses sammen med lagerdata, der indeholder ugyldige poster
+  ---
+  duration_ms: 1.178208
+  type: 'test'
+  ...
+# Subtest: Siden kan vise nye bookinger, når browseren blokerer adgangen til lageret
+not ok 16 - Siden kan vise nye bookinger, når browseren blokerer adgangen til lageret
+  ---
+  duration_ms: 3.845854
+  type: 'test'
+  location: '/booking/booking-storage.test.js:138:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   [
+    +     'Rum 1',
+    +     '09:00',
+    +     '10:00'
+    +   ],
+    +   [
+    +     'Rum 2',
+    +     '10:30',
+    +     '12:00'
+    +   ],
+    +   [
+    +     'Rum 1',
+    +     '13:00',
+    +     '14:30'
+    +   ]
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: 'Rum 1'
+      1: '09:00'
+      2: '10:00'
+    1:
+      0: 'Rum 2'
+      1: '10:30'
+      2: '12:00'
+    2:
+      0: 'Rum 1'
+      1: '13:00'
+      2: '14:30'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/booking/booking-storage.test.js:140:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: En afvist skrivning bevarer den tidligere gemte tilstand
+ok 17 - En afvist skrivning bevarer den tidligere gemte tilstand
+  ---
+  duration_ms: 1.741691
+  type: 'test'
+  ...
+# Subtest: Prøvebookinger bruger den lokale dato og sorteres uden at ændre kilden
+ok 18 - Prøvebookinger bruger den lokale dato og sorteres uden at ændre kilden
+  ---
+  duration_ms: 18.419416
+  type: 'test'
+  ...
+# Subtest: Siden indlæser scriptet og viser rum, start og slut i tre rækker
+ok 19 - Siden indlæser scriptet og viser rum, start og slut i tre rækker
+  ---
+  duration_ms: 17.885092
+  type: 'test'
+  ...
+# Subtest: En dato uden bookinger viser beskeden og fjerner tidligere rækker
+ok 20 - En dato uden bookinger viser beskeden og fjerner tidligere rækker
+  ---
+  duration_ms: 0.323434
+  type: 'test'
+  ...
+# Subtest: Startsiden er på dansk og har en navngivet bookingoversigt
+ok 21 - Startsiden er på dansk og har en navngivet bookingoversigt
+  ---
+  duration_ms: 7.711917
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.558225

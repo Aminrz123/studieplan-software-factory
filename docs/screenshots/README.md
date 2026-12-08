@@ -19,3 +19,4 @@ Screenshots fra browser, GitHub, n8n og VS Code.
 - [Start opgave](12-n8n-start-visuelt.jpg)
 - [Følg review](13-n8n-review-visuelt.jpg)
 - [Filteret viser kun Rum 2](14-bookingtavle-filter-rum-2.jpg)
+- [Issue #5 stoppet af runnerens test](15-issue-5-stuck.jpg)

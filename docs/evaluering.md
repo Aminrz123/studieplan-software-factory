@@ -7,8 +7,8 @@
 | [#1](https://github.com/Aminrz123/studieplan-software-factory/issues/1) | Dagens bookingoversigt | Ingen | Forfinet, godkendt, Stuck og gennemført ved retry. [PR #6](https://github.com/Aminrz123/studieplan-software-factory/pull/6) |
 | [#2](https://github.com/Aminrz123/studieplan-software-factory/issues/2) | Opret booking | #1 | Første forsøg bestod. [PR #8](https://github.com/Aminrz123/studieplan-software-factory/pull/8), merget efter review. |
 | [#3](https://github.com/Aminrz123/studieplan-software-factory/issues/3) | Dobbeltbooking | #2 | Første forsøg bestod. [PR #9](https://github.com/Aminrz123/studieplan-software-factory/pull/9), merget. |
-| [#4](https://github.com/Aminrz123/studieplan-software-factory/issues/4) | Filtrér på rum og dato | #3 | [PR #10](https://github.com/Aminrz123/studieplan-software-factory/pull/10) i review. |
-| [#5](https://github.com/Aminrz123/studieplan-software-factory/issues/5) | Gem lokalt | #4 | Godkendt og afventer opgave #4. |
+| [#4](https://github.com/Aminrz123/studieplan-software-factory/issues/4) | Filtrér på rum og dato | #3 | [PR #10](https://github.com/Aminrz123/studieplan-software-factory/pull/10) merget efter review. |
+| [#5](https://github.com/Aminrz123/studieplan-software-factory/issues/5) | Gem lokalt | #4 | Første forsøg endte i Stuck efter 81,8 sekunder. |
 
 ### Forfinelse #1
 
@@ -25,6 +25,14 @@ Runneren gennemførte på 78,7 sekunder med syv af syv beståede tests. Formular
 ### Kodekørsel #3
 
 Runneren gennemførte på 59,0 sekunder med 11 af 11 beståede tests. Test i browseren bekræftede, at 09.30–10.30 i Birk blev afvist, mens samme rum kunne bookes fra 10.00, umiddelbart efter første aftale. Fejlen bevarede de indtastede værdier. Se [råt testoutput](resultater/issue-3-node-test.txt).
+
+### Kodekørsel #4
+
+Runnerens første kørsel varede 81,5 sekunder og bestod 15 tests på den oprindelige branch. Efter sammenfletning med den aktuelle main skulle filterets synlige rumnavne og testens forventninger opdateres. Derefter bestod alle 18 booking- og workflowtests. Filteret blev afprøvet i browseren med Rum 2 og blev merget efter ejerens review. Se [runnerens oprindelige testoutput](resultater/issue-4-node-test.txt) og [filter i browseren](screenshots/14-bookingtavle-filter-rum-2.jpg).
+
+### Kodekørsel #5
+
+Runneren stoppede første forsøg efter 81,8 sekunder. 20 af 21 tests bestod. Forslaget viste prøvebookinger, når browseren afviste adgang til lageret, mens testen forventede en tom tavle. Runneren publicerede derfor ingen branch eller PR. Se [runnerens testoutput](resultater/issue-5-stuck-node-test.txt).
 
 ### Dækning
 
