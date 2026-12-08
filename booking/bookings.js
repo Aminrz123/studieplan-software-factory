@@ -50,6 +50,7 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
   const bookings = createSampleBookings(new Date());
   const table = document.getElementById('booking-table');
+  const count = table && document.getElementById('booking-count');
   const emptyMessage = document.getElementById('booking-empty');
   const filters = table && document.getElementById('booking-filters');
   const filterDate = filters && filters.querySelector('#filter-date');
@@ -60,7 +61,9 @@ if (typeof module !== 'undefined' && module.exports) {
 
     const date = filterDate?.value || new Date();
     const room = filterRoom?.value || '';
-    renderBookings(table, emptyMessage, bookingsForDate(bookings, date, room));
+    const visibleBookings = bookingsForDate(bookings, date, room);
+    renderBookings(table, emptyMessage, visibleBookings);
+    if (count) count.textContent = `Antal bookinger: ${visibleBookings.length}`;
   }
 
   filters?.addEventListener('change', updateSchedule);
