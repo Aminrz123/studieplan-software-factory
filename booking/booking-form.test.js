@@ -47,6 +47,7 @@ function createPage() {
   };
   let today = new Date(2026, 11, 7);
   vm.runInNewContext(source, {
+    localStorage: { getItem: () => null, setItem() {} },
     Date: function () { return today; },
     document: {
       getElementById(id) {

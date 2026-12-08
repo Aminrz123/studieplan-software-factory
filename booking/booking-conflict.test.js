@@ -46,6 +46,7 @@ function createPage() {
     },
   };
   vm.runInNewContext(source, {
+    localStorage: { getItem: () => null, setItem() {} },
     Date: function () { return today; },
     document: { getElementById(id) { return elements[id]; } },
   });

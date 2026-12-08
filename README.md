@@ -6,6 +6,7 @@ Skriv en idé i GitHub. n8n forfiner den med lokal Ollama. Når ejeren godkender
 
 - [Arkitektur og tilstande](docs/arkitektur.md)
 - [Kørsler og testbeviser](docs/evaluering.md)
+- [Afleveringsrapport](docs/rapport.md)
 - [Screenshots](docs/screenshots/README.md)
 - [Skabelon](prompts/spec-template.md) og [AI-prompt](prompts/refine-prompt.md)
 - [Opsætning](docs/opsaetning.md)

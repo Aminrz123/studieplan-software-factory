@@ -13,7 +13,7 @@ const todaysRows = [
   ['Rum 1', '13:00', '14:30'],
 ];
 
-function createPage() {
+function createPage(storage = new Map()) {
   const rows = [];
   const body = {
     replaceChildren() { rows.length = 0; },
@@ -65,12 +65,17 @@ function createPage() {
   vm.runInNewContext(source, {
     Date: function () { return today; },
     document: { getElementById(id) { return elements[id]; } },
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
   });
 
   return {
     table,
     empty,
     count: elements['booking-count'],
+    status: elements['booking-status'],
     readRows() { return rows.map((row) => row.map((cell) => cell.textContent)); },
     setFilter(name, value) {
       const control = controls[`#filter-${name}`];
@@ -80,7 +85,6 @@ function createPage() {
     submit(booking) {
       for (const [name, field] of Object.entries(fields)) field.value = booking[name];
       submit({ preventDefault() {} });
-      assert.equal(elements['booking-status'].textContent, 'Bookingen er gemt.');
     },
   };
 }
@@ -104,6 +108,31 @@ test('Tavlen starter med dagens bookinger fra alle rum og kan vende tilbage til 
 
   page.setFilter('room', '');
   assert.deepEqual(page.readRows(), todaysRows);
+});
+
+test('Gemte bookinger overlever genindlæsning, også ved en tom gemt oversigt', () => {
+  const storage = new Map();
+  const page = createPage(storage);
+  page.submit({ room: 'Eg', date: '2026-12-07', start: '15:00', end: '16:00' });
+  assert.equal(page.status.textContent, 'Bookingen er gemt.');
+  assert.equal(createPage(storage).count.textContent, 'Antal bookinger: 4');
+
+  storage.set('group-room-bookings', '[]');
+  assert.deepEqual(createPage(storage).readRows(), []);
+});
+
+test('Tavlen virker med beskadigede data og med spærret browserlager', () => {
+  const damaged = new Map([['group-room-bookings', '{']]);
+  assert.deepEqual(createPage(damaged).readRows(), []);
+
+  const blocked = {
+    get() { throw new Error('Lager er spærret'); },
+    set() { throw new Error('Lager er spærret'); },
+  };
+  const page = createPage(blocked);
+  page.submit({ room: 'Eg', date: '2026-12-07', start: '15:00', end: '16:00' });
+  assert.deepEqual(page.readRows(), [['Rum 2', '15:00', '16:00']]);
+  assert.match(page.status.textContent, /kunne ikke gemme/);
 });
 
 test('Antallet følger det valgte rum, datoen og nye bookinger', () => {

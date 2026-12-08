@@ -7,7 +7,7 @@ for (const [slug, name] of steps) {
   const manual = 'Kør nu';
   const flow = {
     id: 'BookingFactory' + slug.slice(0, 2),
-    name: 'Software Factory · ' + name,
+    name: slug.slice(0, 2) + ' · Software Factory · ' + name,
     active: false,
     settings: { executionOrder: 'v1', timezone: 'Europe/Copenhagen' },
     nodes: [

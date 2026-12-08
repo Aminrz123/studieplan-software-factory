@@ -29,6 +29,29 @@ function hasBookingConflict(bookings, candidate) {
 }
 
 const roomLabels = new Map([['Birk', 'Rum 1'], ['Eg', 'Rum 2']]);
+const bookingStorageKey = 'group-room-bookings';
+
+function loadBookings() {
+  try {
+    const saved = globalThis.localStorage?.getItem(bookingStorageKey);
+    if (saved == null) return createSampleBookings(new Date());
+
+    const bookings = JSON.parse(saved);
+    if (!Array.isArray(bookings)) return [];
+
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    return bookings.filter((booking) => booking &&
+      roomLabels.has(booking.room) &&
+      typeof booking.date === 'string' && datePattern.test(booking.date) &&
+      typeof booking.start === 'string' && timePattern.test(booking.start) &&
+      typeof booking.end === 'string' && timePattern.test(booking.end) &&
+      booking.start < booking.end
+    );
+  } catch {
+    return [];
+  }
+}
 
 function renderBookings(table, emptyMessage, bookings) {
   const body = table.tBodies[0];
@@ -48,7 +71,7 @@ function renderBookings(table, emptyMessage, bookings) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { createSampleBookings, bookingsForDate, renderBookings };
 } else {
-  const bookings = createSampleBookings(new Date());
+  const bookings = loadBookings();
   const table = document.getElementById('booking-table');
   const count = table && document.getElementById('booking-count');
   const emptyMessage = document.getElementById('booking-empty');
@@ -98,7 +121,12 @@ if (typeof module !== 'undefined' && module.exports) {
       updateSchedule();
       error.textContent = '';
       form.reset();
-      status.textContent = 'Bookingen er gemt.';
+      try {
+        localStorage.setItem(bookingStorageKey, JSON.stringify(bookings));
+        status.textContent = 'Bookingen er gemt.';
+      } catch {
+        status.textContent = 'Bookingen vises på denne side. Browseren kunne ikke gemme den til næste besøg.';
+      }
     });
   }
 }
