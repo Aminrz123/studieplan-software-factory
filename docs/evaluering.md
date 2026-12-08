@@ -6,13 +6,13 @@
 |---|---|---|---|
 | [#1](https://github.com/Aminrz123/studieplan-software-factory/issues/1) | Dagens bookingoversigt | Ingen | Forfinet, godkendt, Stuck og gennemført ved retry. [PR #6](https://github.com/Aminrz123/studieplan-software-factory/pull/6) |
 | [#2](https://github.com/Aminrz123/studieplan-software-factory/issues/2) | Opret booking | #1 | Første forsøg bestod. [PR #8](https://github.com/Aminrz123/studieplan-software-factory/pull/8), merget efter review. |
-| [#3](https://github.com/Aminrz123/studieplan-software-factory/issues/3) | Dobbeltbooking | #2 | Første forsøg bestod. [PR #9](https://github.com/Aminrz123/studieplan-software-factory/pull/9) |
-| [#4](https://github.com/Aminrz123/studieplan-software-factory/issues/4) | Filtrér på rum og dato | #3 | Forfinet |
-| [#5](https://github.com/Aminrz123/studieplan-software-factory/issues/5) | Gem lokalt | #4 | Forfinet |
+| [#3](https://github.com/Aminrz123/studieplan-software-factory/issues/3) | Dobbeltbooking | #2 | Første forsøg bestod. [PR #9](https://github.com/Aminrz123/studieplan-software-factory/pull/9), merget. |
+| [#4](https://github.com/Aminrz123/studieplan-software-factory/issues/4) | Filtrér på rum og dato | #3 | [PR #10](https://github.com/Aminrz123/studieplan-software-factory/pull/10) i review. |
+| [#5](https://github.com/Aminrz123/studieplan-software-factory/issues/5) | Gem lokalt | #4 | Godkendt og afventer opgave #4. |
 
 ### Forfinelse #1
 
-Første Ollama-forsøg tog ca. 65 sekunder og blev afvist af vores overskriftskontrol. Efter ændring til struktureret JSON og genererede overskrifter tog workflowet ca. 30 sekunder. AI'en overså sorteringskravet i acceptkriterierne og tilføjede rollen administrator. Brug disse observationer i evalueringen. Original issue-tekst er med i kodeagentens input.
+Første Ollama-forsøg tog ca. 65 sekunder og blev afvist af vores overskriftskontrol. Efter ændring til struktureret JSON og genererede overskrifter tog workflowet ca. 30 sekunder. AI'en overså sorteringskravet i acceptkriterierne og tilføjede rollen administrator. Original issue-tekst er med i kodeagentens input.
 
 ### Kodekørsel #1
 
