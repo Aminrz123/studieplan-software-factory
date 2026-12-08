@@ -40,6 +40,7 @@ function createPage() {
   let submit;
   const elements = {
     'booking-table': table,
+    'booking-count': {},
     'booking-empty': empty,
     'booking-filters': {
       querySelector(selector) { return controls[selector]; },
@@ -69,6 +70,7 @@ function createPage() {
   return {
     table,
     empty,
+    count: elements['booking-count'],
     readRows() { return rows.map((row) => row.map((cell) => cell.textContent)); },
     setFilter(name, value) {
       const control = controls[`#filter-${name}`];
@@ -104,6 +106,19 @@ test('Tavlen starter med dagens bookinger fra alle rum og kan vende tilbage til 
   assert.deepEqual(page.readRows(), todaysRows);
 });
 
+test('Antallet følger det valgte rum, datoen og nye bookinger', () => {
+  const page = createPage();
+  assert.equal(page.count.textContent, 'Antal bookinger: 3');
+  page.setFilter('room', 'Birk');
+  assert.equal(page.count.textContent, 'Antal bookinger: 2');
+  page.setFilter('room', 'Eg');
+  assert.equal(page.count.textContent, 'Antal bookinger: 1');
+  page.setFilter('date', '2026-12-08');
+  assert.equal(page.count.textContent, 'Antal bookinger: 0');
+  page.submit({ room: 'Eg', date: '2026-12-08', start: '13:00', end: '14:00' });
+  assert.equal(page.count.textContent, 'Antal bookinger: 1');
+});
+
 test('Dato og rum kan kombineres, og nye bookinger vises efter starttid under aktive filtre', () => {
   const page = createPage();
   const date = '2026-12-08';
@@ -128,6 +143,7 @@ test('Filterfelterne og tomtilstanden ligger på bookingtavlen', () => {
   const schedule = html.match(/<section aria-labelledby="schedule-title">([\s\S]*?)<\/section>/);
   assert.ok(schedule);
   assert.match(schedule[1], /id="booking-filters"/);
+  assert.match(schedule[1], /id="booking-count" role="status"/);
   assert.match(schedule[1], /<input id="filter-date" type="date">/);
   assert.match(schedule[1], /<select id="filter-room">\s*<option value="">Alle rum<\/option>/);
   assert.match(schedule[1], /id="booking-empty" hidden>Der er ingen bookinger/);
