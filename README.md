@@ -4,6 +4,7 @@ Skriv en idé i GitHub. n8n forfiner den med lokal Ollama. Når ejeren godkender
 
 ## Find rundt
 
+- [Afleveringsrapport (PDF)](docs/afleveringsrapport.pdf)
 - [Arkitektur og tilstande](docs/arkitektur.md)
 - [Kørsler og testbeviser](docs/evaluering.md)
 - [Screenshots](docs/screenshots/README.md)
