@@ -1,22 +1,51 @@
 # Screenshots
 
-- [01 booking startside](01-booking-startside.png)
-- [02 issue forfinelse](02-issue-forfinelse.jpg)
-- [03 pr 6 tests](03-pr-6-tests.jpg)
-- [04 bookingtavle efter pr 6](04-bookingtavle-efter-pr-6.jpg)
-- [05 bookingformular fejl](05-bookingformular-fejl.jpg)
-- [06 bookingformular gemt](06-bookingformular-gemt.jpg)
-- [07 projekt i vscode](07-projekt-i-vscode.jpg)
-- [08 dobbeltbooking afvist](08-dobbeltbooking-afvist.jpg)
-- [09 n8n start opgave 5678](09-n8n-start-opgave-5678.jpg)
+Til eksamen kan du vise Ollama i mappe 03, dit manuelle forløb i mappe 01 og runnerens testfejl i mappe 02.
 
-Screenshots fra browser, GitHub, n8n og VS Code.
+## 01 Basic A opgave 12
 
-## De opdaterede n8n-workflows
+- [01 Ollama forfiner opgaven](01-Basic-A-opgave-12/01-Ollama-forfiner-opgaven.png)
+- [02 Godkendelse i GitHub](01-Basic-A-opgave-12/02-Godkendelse-i-GitHub.png)
+- [03 Bookingtavle alle rum](01-Basic-A-opgave-12/03-Bookingtavle-alle-rum.png)
+- [04 Bookingtavle rum 1](01-Basic-A-opgave-12/04-Bookingtavle-rum-1.png)
+- [05 Bookingtavle rum 2](01-Basic-A-opgave-12/05-Bookingtavle-rum-2.png)
+- [06 PR 13 tests og merge](01-Basic-A-opgave-12/06-PR-13-tests-og-merge.png)
+- [07 Opgave 12 afsluttet](01-Basic-A-opgave-12/07-Opgave-12-afsluttet.png)
 
-- [Forfin opgave og Ollama](10-n8n-forfin-visuelt.jpg)
-- [Saml runnerresultater](11-n8n-runnerresultater-visuelt.jpg)
-- [Start opgave](12-n8n-start-visuelt.jpg)
-- [Følg review](13-n8n-review-visuelt.jpg)
-- [Filteret viser kun Rum 2](14-bookingtavle-filter-rum-2.jpg)
-- [Issue #5 stoppet af runnerens test](15-issue-5-stuck.jpg)
+## 02 Basic B og automatisk test
+
+- [Opgave 1 forfinelse i GitHub](02-Basic-B-og-automatisk-test/Opgave-1-forfinelse-i-GitHub.jpg)
+- [Opgave 1 PR 6 runnerens tests](02-Basic-B-og-automatisk-test/Opgave-1-PR-6-runnerens-tests.jpg)
+- [Opgave 5 runneren stopper efter testfejl](02-Basic-B-og-automatisk-test/Opgave-5-runneren-stopper-efter-testfejl.jpg)
+
+## 03 n8n workflows
+
+- [01 Forfin opgave med Ollama](03-n8n-workflows/01-Forfin-opgave-med-Ollama.jpg)
+- [02 Start godkendt opgave](03-n8n-workflows/02-Start-godkendt-opgave.jpg)
+- [03 Følg review i GitHub](03-n8n-workflows/03-Foelg-review-i-GitHub.jpg)
+- [04 Saml runnerens resultater](03-n8n-workflows/04-Saml-runnerens-resultater.jpg)
+
+## 04 Bookingtavle og projekt
+
+- [Opgave 4 filter viser rum 2](04-Bookingtavle-og-projekt/Opgave-4-filter-viser-rum-2.jpg)
+
+## Historiske screenshots
+
+Billeder fra tidligere versioner. De viser udviklingen, blandt andet da rummene hed Birk og Eg. Brug billederne af opgave 12 til at vise den nyere bookingtavle.
+
+- [05 Tidligere start workflow på port 5678](05-Historiske-screenshots/05-Tidligere-start-workflow-paa-port-5678.jpg)
+- [Bookingtavlens startside](05-Historiske-screenshots/Bookingtavlens-startside.png)
+- [Opgave 1 dagens bookingoversigt](05-Historiske-screenshots/Opgave-1-dagens-bookingoversigt.jpg)
+- [Opgave 2 ugyldig booking afvist](05-Historiske-screenshots/Opgave-2-ugyldig-booking-afvist.jpg)
+- [Opgave 2 gyldig booking gemt](05-Historiske-screenshots/Opgave-2-gyldig-booking-gemt.jpg)
+- [Opgave 3 dobbeltbooking afvist](05-Historiske-screenshots/Opgave-3-dobbeltbooking-afvist.jpg)
+- [Projektmapper i VS Code](05-Historiske-screenshots/Projektmapper-i-VS-Code.jpg)
+
+## Vellykkede workflowkørsler
+
+De fire workflows blev kørt manuelt i n8n på port 5678. Fabrikken stod i manuel tilstand, og der lå ingen nye eller godkendte opgaver i kø. Billederne viser n8ns succesbesked for hver kørsel.
+
+- [Forfin opgave](06-n8n-koersler/01-Forfin-opgave.png)
+- [Start opgave](06-n8n-koersler/02-Start-opgave.png)
+- [Følg review](06-n8n-koersler/03-Foelg-review.png)
+- [Saml runnerresultater](06-n8n-koersler/04-Saml-runnerresultater.png)

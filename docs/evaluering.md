@@ -28,7 +28,7 @@ Runneren gennemførte på 59,0 sekunder med 11 af 11 beståede tests. Test i bro
 
 ### Kodekørsel #4
 
-Runnerens første kørsel varede 81,5 sekunder og bestod 15 tests på den oprindelige branch. Efter sammenfletning med den aktuelle main skulle filterets synlige rumnavne og testens forventninger opdateres. Derefter bestod alle 18 booking- og workflowtests. Filteret blev afprøvet i browseren med Rum 2 og blev merget efter ejerens review. Se [runnerens oprindelige testoutput](resultater/issue-4-node-test.txt) og [filter i browseren](screenshots/14-bookingtavle-filter-rum-2.jpg).
+Runnerens første kørsel varede 81,5 sekunder og bestod 15 tests på den oprindelige branch. Efter sammenfletning med den aktuelle main skulle filterets synlige rumnavne og testens forventninger opdateres. Derefter bestod alle 18 booking- og workflowtests. Filteret blev afprøvet i browseren med Rum 2 og blev merget efter ejerens review. Se [runnerens oprindelige testoutput](resultater/issue-4-node-test.txt) og [filter i browseren](screenshots/04-Bookingtavle-og-projekt/Opgave-4-filter-viser-rum-2.jpg).
 
 ### Kodekørsel #5
 
