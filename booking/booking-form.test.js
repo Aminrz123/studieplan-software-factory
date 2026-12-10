@@ -71,12 +71,13 @@ function createPage() {
   };
 }
 
-test('Formularen har to rumvalg og påkrævede felter til dato og tider', () => {
+test('Formularen har tre rumvalg og påkrævede felter til dato og tider', () => {
   const form = html.match(/<form id="booking-form" novalidate>([\s\S]*?)<\/form>/)[1];
   assert.match(form, /<select id="room" name="room" required>/);
-  assert.deepEqual([...form.matchAll(/<option value="([^"]*)"/g)].map((match) => match[1]), ['', 'Birk', 'Eg']);
+  assert.deepEqual([...form.matchAll(/<option value="([^"]*)"/g)].map((match) => match[1]), ['', 'Birk', 'Eg', 'Rum 3']);
   assert.match(form, /<option value="Birk">Rum 1<\/option>/);
   assert.match(form, /<option value="Eg">Rum 2<\/option>/);
+  assert.match(form, /<option value="Rum 3">Rum 3<\/option>/);
   assert.match(form, /<input id="date" name="date" type="date" required>/);
   assert.match(form, /<input id="start" name="start" type="time" required>/);
   assert.match(form, /<input id="end" name="end" type="time" required>/);
