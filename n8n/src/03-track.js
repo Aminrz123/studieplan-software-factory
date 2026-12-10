@@ -1,19 +1,23 @@
-const closed = issues.filter(issue => issue.state === 'closed');
-for (const issue of closed.filter(owned)) {
-  const active = S.find(label => has(issue, label));
-  if (active && active !== 'Done' && await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done' });
-}
-for (const issue of issues.filter(issue => issue.state === 'open' && owned(issue))) {
-  const pull = pulls.find(pr => pr.base.ref === 'main' && pr.head.repo?.full_name === $env.FACTORY_REPO && pr.head.ref === 'issue-' + issue.number);
-  const active = S.find(label => has(issue, label));
-  if (pull?.merged_at && active && active !== 'Done') {
-    if (await state(issue, active, 'Done')) changes.push({ issue: issue.number, state: 'Done', pr: pull.html_url });
-  } else if ($env.FACTORY_MODE === 'manual' && pull?.state === 'open' && active === 'Building') {
-    if (await state(issue, active, 'Your QA')) changes.push({ issue: issue.number, state: 'Your QA', pr: pull.html_url });
-  } else if (active === 'Your QA' && pull?.state === 'closed') {
-    if (await state(issue, active, 'Done')) {
-      await G('/issues/' + issue.number, 'PATCH', { state: 'closed', state_reason: 'not_planned' });
-      changes.push({ issue: issue.number, state: 'Done', pr: pull.html_url });
-    }
+const updates = [];
+for (const issue of issues) {
+  if (issue.pull_request || issue.user.login.toLowerCase() !== $env.FACTORY_OWNER.toLowerCase()) continue;
+  const from = states.find(label => issue.labels.some(item => item.name === label));
+  if (!from || from === 'Done') continue;
+
+  const pull = pulls.find(pr => pr.base.ref === 'main'
+    && pr.head.repo?.full_name === $env.FACTORY_REPO
+    && pr.head.ref === 'issue-' + issue.number);
+
+  let to;
+  let closeIssue = false;
+  if (issue.state === 'closed' || pull?.merged_at) {
+    to = 'Done';
+  } else if ($env.FACTORY_MODE === 'manual' && pull?.state === 'open' && from === 'Building') {
+    to = 'Your QA';
+  } else if (from === 'Your QA' && pull?.state === 'closed') {
+    to = 'Done';
+    closeIssue = true;
   }
+  if (to) updates.push({ json: { number: issue.number, from, to, closeIssue } });
 }
+return updates;

@@ -1,28 +1,44 @@
-const issues = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]);
-for (const issue of issues.filter(owned)) {
-  const active = S.find(label => has(issue, label));
-  if (!['Ideas', 'Refining', 'Ready for approval', 'Waiting for you'].includes(active)) continue;
+const statusLabels = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building', 'Waiting for you', 'Stuck', 'Your QA', 'Done'];
+const threads = $('Læs GitHub-kommentarer').all().map(item => item.json);
+const currentIssues = new Map($input.all().map(({ json }) => [json.number, json]));
+const nextSteps = [];
 
-  const thread = await comments(issue);
-  const updates = thread.filter(human);
-  if (active === 'Waiting for you') {
-    const question = thread.findLast(c => c.body.startsWith('<!-- factory:result:') && c.body.includes('**Spørgsmål**'));
-    if (question && updates.some(c => c.id > question.id)) await state(issue, active, 'Approved');
+for (const { issue, thread } of threads) {
+  const current = currentIssues.get(issue.number);
+  if (!current) continue;
+  const previous = issue.labels.find(label => statusLabels.includes(label.name))?.name;
+  const labels = current.labels.map(label => label.name);
+  const statuses = labels.filter(label => statusLabels.includes(label));
+  if (statuses.length !== 1 || statuses[0] !== previous || current.state !== 'open') continue;
+
+  const updates = thread.filter(comment => comment.user.login.toLowerCase() === $env.FACTORY_OWNER.toLowerCase()
+    && !comment.body.startsWith('<!-- factory:'));
+  const otherLabels = labels.filter(label => !statusLabels.includes(label));
+
+  if (previous === 'Waiting for you') {
+    const question = thread.findLast(comment => comment.body.startsWith('<!-- factory:result:')
+      && comment.body.includes('**Spørgsmål**'));
+    if (question && updates.some(comment => comment.id > question.id)) {
+      nextSteps.push({ json: { number: issue.number, labels: otherLabels, approve: true } });
+    }
     continue;
   }
 
-  const last = thread.findLast(c => c.body.startsWith('<!-- factory:refine:'));
-  if (active === 'Ready for approval' && !updates.some(c => !last || c.id > last.id)) continue;
+  const proposals = thread.filter(comment => comment.body.startsWith('<!-- factory:refine:'));
+  const last = proposals.at(-1);
+  if (previous === 'Ready for approval' && !updates.some(comment => !last || comment.id > last.id)) continue;
 
-  const current = await G('/issues/' + issue.number);
-  if (!has(current, active) || names(current).filter(name => S.includes(name)).length !== 1) continue;
-  const marker = '<!-- factory:refine:' + (updates.at(-1)?.id ?? 0) + ' -->';
-  return [{ json: {
-    number: issue.number,
-    labels: names(current).filter(name => !S.includes(name)),
-    marker,
-    alreadyPosted: thread.some(c => c.body.startsWith(marker)),
-    input: JSON.stringify({ title: current.title, idea: current.body, comments: updates.map(c => c.body) }).slice(0, 15000)
-  } }];
+  nextSteps.push({ json: {
+    number: current.number,
+    labels: otherLabels,
+    approve: false,
+    title: current.title,
+    idea: current.body,
+    comments: updates.map(comment => comment.body),
+    lastCommentId: updates.at(-1)?.id ?? 0,
+    postedMarkers: proposals.map(comment => comment.body.split('\n', 1)[0])
+  } });
+  break;
 }
-return [];
+
+return nextSteps;

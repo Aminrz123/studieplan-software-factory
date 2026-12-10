@@ -1,8 +1,13 @@
 // Build the visible node chain for the refinement workflow.
 module.exports = function addRefinementNodes(flow, read) {
-  const select = 'Vælg opgave og læs kommentarer';
+  const list = 'Hent åbne issues fra booking-repoet';
+  const filter = 'Nye issues med Ideas eller igangværende';
+  const select = 'Vælg opgaver';
+  const readComments = 'Læs GitHub-kommentarer';
+  const decide = 'Vurdér næste trin';
+  const prepare = 'Klargør prompt til Ollama';
   const base = '$env.FACTORY_RUNNER + "/github/issues"';
-  const chosen = '$(' + JSON.stringify(select) + ').first().json';
+  const chosen = '$(' + JSON.stringify(prepare) + ').first().json';
   const issueUrl = base + ' + "/" + ' + chosen + '.number';
   const expr = code => '={{ ' + code + ' }}';
   const fields = read('../prompts/spec-template.md').trim().split('\n').map(line => line.slice(3));
@@ -33,12 +38,53 @@ module.exports = function addRefinementNodes(flow, read) {
     node(id, name, x, y, 'code', 2, { jsCode });
   }
 
-  http('list', 'Hent åbne GitHub-issues', 240, 80, 'GET', base + ' + "?state=open&sort=created&direction=asc&per_page=100"');
+  http('list', list, 240, 80, 'GET', base + ' + "?state=open&sort=created&direction=asc&per_page=100"');
   flow.nodes.at(-1).parameters.options.pagination = { pagination: {
     parameters: { parameters: [{ type: 'qs', name: 'page', value: expr('$pageCount + 1') }] },
     paginationCompleteWhen: 'other', completeExpression: expr('$response.body.length < 100')
   } };
-  code('select', select, 480, 80, read('src/shared.js') + '\n' + read('src/01-refine.js'));
+  node('filter', filter, 480, 80, 'filter', 2.2, {
+    conditions: {
+      options: { caseSensitive: true, typeValidation: 'strict', version: 2 },
+      conditions: [{
+        id: 'refine-ideas-or-in-progress',
+        leftValue: expr('!$json.pull_request && ($json.labels ?? []).some(label => ["Ideas", "Refining", "Ready for approval", "Waiting for you"].includes(label.name))'),
+        rightValue: '', operator: { type: 'boolean', operation: 'true', singleValue: true }
+      }],
+      combinator: 'and'
+    }
+  });
+  const shared = read('src/shared.js');
+  code('select', select, 720, 80, [
+    'const owner = $env.FACTORY_OWNER.toLowerCase();',
+    'return $input.all().filter(({ json: issue }) => issue.user?.login.toLowerCase() === owner);'
+  ].join('\n'));
+  code('read-comments', readComments, 960, 80,
+    shared.slice(0, shared.indexOf('const owner')) +
+    shared.slice(shared.indexOf('async function list'), shared.indexOf('const events')) +
+    '\nconst items = [];\n' +
+    'for (const { json: issue } of $input.all()) {\n' +
+    '  items.push({ json: { issue, thread: await comments(issue) } });\n' +
+    '}\nreturn items;');
+  const fresh = 'Læs aktuel status';
+  const route = 'Har ejeren svaret?';
+  http('fresh', fresh, 1200, 80, 'GET', base + ' + "/" + $json.issue.number');
+  code('decide', decide, 1440, 80, read('src/01-refine.js'));
+  node('answered', route, 1680, 80, 'if', 2.2, {
+    conditions: {
+      options: { caseSensitive: true, typeValidation: 'strict', version: 2 },
+      conditions: [{ id: 'refine-owner-answered', leftValue: expr('$json.approve'), rightValue: '', operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+      combinator: 'and'
+    }
+  });
+  http('approve-answer', 'Sæt Approved', 1920, -100, 'PUT', base + ' + "/" + $json.number + "/labels"',
+    '({ labels: [...$json.labels, "Approved"] })');
+  code('prepare', prepare, 1920, 180, [
+    'const { number, labels, title, idea, comments, lastCommentId, postedMarkers } = $input.first().json;',
+    'const marker = "<!-- factory:refine:" + lastCommentId + " -->";',
+    'return [{ json: { number, labels, marker, alreadyPosted: postedMarkers.includes(marker),',
+    '  input: JSON.stringify({ title, idea, comments }).slice(0, 15000) } }];'
+  ].join('\n'));
   http('refining', 'Sæt Refining', 720, 80, 'PUT', issueUrl + ' + "/labels"', '({ labels: [...' + chosen + '.labels, "Refining"] })');
   node('check', 'Er forslaget allerede sendt?', 960, 80, 'if', 2.2, {
     conditions: {
@@ -67,13 +113,23 @@ module.exports = function addRefinementNodes(flow, read) {
     'if (!has(issue, "Refining") || names(issue).filter(name => S.includes(name)).length !== 1) return [];\n' +
     'return [{ json: { labels: names(issue).filter(name => !S.includes(name)) } }];');
   http('ready', 'Sæt Ready for approval', 2160, 80, 'PUT', issueUrl + ' + "/labels"', '({ labels: [...$json.labels, "Ready for approval"] })');
+  for (const step of flow.nodes.slice(flow.nodes.findIndex(step => step.id === 'refine-refining'))) {
+    step.position[0] += 1440;
+  }
+  flow.nodes.find(step => step.id === 'refine-prepare').executeOnce = true;
   function connect(from, ...destinations) {
     flow.connections[from] = { main: destinations.map(name => [{ node: name, type: 'main', index: 0 }]) };
   }
-  connect('Hvert minut', 'Hent åbne GitHub-issues');
-  connect('Kør nu', 'Hent åbne GitHub-issues');
-  connect('Hent åbne GitHub-issues', select);
-  connect(select, 'Sæt Refining');
+  connect('Hvert minut', list);
+  connect('Kør nu', list);
+  connect(list, filter);
+  connect(filter, select);
+  connect(select, readComments);
+  connect(readComments, fresh);
+  connect(fresh, decide);
+  connect(decide, route);
+  connect(route, 'Sæt Approved', prepare);
+  connect(prepare, 'Sæt Refining');
   connect('Sæt Refining', 'Er forslaget allerede sendt?');
   connect('Er forslaget allerede sendt?', 'Tjek at opgaven stadig forfines', 'Spørg Ollama');
   connect('Spørg Ollama', 'Formatér de syv felter');

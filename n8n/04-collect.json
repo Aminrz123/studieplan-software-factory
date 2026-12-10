@@ -149,7 +149,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst G = (path, method, data) => R('/github' + path, method, data);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst { results } = $(\"Hent resultater fra runneren\").first().json;\nconst issues = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]);\nfor (const issue of issues.filter(issue => issue.user && owned(issue) && has(issue, 'Building'))) {\n  const approval = (await events(issue)).findLast(e => e.event === 'labeled' && e.label?.name === 'Approved' && e.actor?.login.toLowerCase() === owner.toLowerCase());\n  const result = results.find(row => row.job === issue.number + '-' + approval?.id);\n  if (!result || result.status === 'running') continue;\n  if (result.status !== 'done') return [{ json: { issue, result } }];\n\n  const pull = (await list('/pulls?state=open&base=main&head=' + encodeURIComponent(owner + ':' + result.branch)))[0];\n  const body = 'Closes #' + issue.number + '\\n\\n' + result.summary + '\\n\\n**Runnerens egne tests** (' + result.seconds + ' s)\\n\\n' +\n    result.tests.trim().split('\\n').map(line => '    ' + line).join('\\n') +\n    (result.flagged ? '\\n\\n**Flagged** · En eksisterende test er ændret.' : '');\n  return [{ json: {\n    issue, result, route: pull ? '/pulls/' + pull.number : '/pulls', method: pull ? 'PATCH' : 'POST',\n    body: pull ? { body } : { body, title: issue.title, head: result.branch, base: 'main' }\n  } }];\n}\nreturn [];\n"
+        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst G = (path, method, data) => R('/github' + path, method, data);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst { results } = $(\"Hent resultater fra runneren\").first().json;\nconst issues = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]);\nfor (const issue of issues.filter(issue => issue.user && owned(issue) && has(issue, 'Building'))) {\n  const approval = (await events(issue)).findLast(e => e.event === 'labeled' && e.label?.name === 'Approved' && e.actor?.login.toLowerCase() === owner.toLowerCase());\n  const result = results.find(row => row.job === issue.number + '-' + approval?.id);\n  if (!result || result.status === 'running') continue;\n  return [{ json: { issue, result } }];\n}\nreturn [];\n"
       }
     },
     {
@@ -187,10 +187,65 @@
     },
     {
       "id": "04-collect-7",
-      "name": "Åbn eller opdatér pull request",
+      "name": "Find åben pull request",
       "position": [
         1440,
-        0
+        -180
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/pulls?state=open&base=main&head=\" + encodeURIComponent($env.FACTORY_OWNER + \":\" + $(\"Match resultat med issue\").first().json.result.branch) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.length < 100 }}"
+            }
+          }
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "04-collect-8",
+      "name": "Klargør pull request",
+      "position": [
+        1680,
+        -180
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const { issue, result } = $(\"Match resultat med issue\").first().json;\nconst pull = $input.all().flatMap(item => item.json).find(item => item.number);\nconst tests = result.tests.trim().split(\"\\n\").map(line => \"    \" + line).join(\"\\n\");\nconst body = \"Closes #\" + issue.number + \"\\n\\n\" + result.summary + \"\\n\\n**Runnerens egne tests** (\" + result.seconds + \" s)\\n\\n\" + tests\n  + (result.flagged ? \"\\n\\n**Flagged** · En eksisterende test er ændret.\" : \"\");\nreturn [{ json: { method: pull ? \"PATCH\" : \"POST\", route: pull ? \"/pulls/\" + pull.number : \"/pulls\",\n  body: pull ? { body } : { body, title: issue.title, head: result.branch, base: \"main\" } } }];"
+      }
+    },
+    {
+      "id": "04-collect-9",
+      "name": "Åbn eller opdatér pull request",
+      "position": [
+        1920,
+        -180
       ],
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -215,29 +270,257 @@
       }
     },
     {
-      "id": "04-collect-8",
-      "name": "Sæt Your QA",
+      "id": "04-collect-10",
+      "name": "Hent GitHub-kommentarer",
+      "position": [
+        1440,
+        180
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/issues/\" + $(\"Match resultat med issue\").first().json.issue.number + \"/comments?per_page=100\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.length < 100 }}"
+            }
+          }
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "04-collect-11",
+      "name": "Er beskeden allerede sendt?",
       "position": [
         1680,
-        0
+        180
       ],
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "parameters": {
-        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst G = (path, method, data) => R('/github' + path, method, data);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst { issue, result } = $(\"Match resultat med issue\").first().json;\nawait state(issue, \"Building\", \"Your QA\", result.flagged);\nreturn [{ json: { issue: issue.number, state: \"Your QA\", pr: $input.first().json.html_url } }];"
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04-collect-condition",
+              "leftValue": "={{ $(\"Hent GitHub-kommentarer\").all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]).some(comment => comment.body?.startsWith(\"<!-- factory:result:\" + $(\"Match resultat med issue\").first().json.result.job + \" -->\")) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "04-collect-12",
+      "name": "Skriv spørgsmål eller fejl",
+      "position": [
+        1920,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/issues/\" + $(\"Match resultat med issue\").first().json.issue.number + \"/comments\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ body: \"<!-- factory:result:\" + $(\"Match resultat med issue\").first().json.result.job + \" -->\" + \"\\n\" + ($(\"Match resultat med issue\").first().json.result.status === \"question\" ? \"**Spørgsmål**\" : \"**Stuck**\") + \"\\n\\n\" + $(\"Match resultat med issue\").first().json.result.summary }) }}",
+        "options": {
+          "timeout": 30000
+        }
       }
     },
     {
-      "id": "04-collect-9",
-      "name": "Skriv spørgsmål eller fejl",
+      "id": "04-collect-13",
+      "name": "Læs aktuel status",
       "position": [
-        1440,
+        2160,
+        80
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/issues/\" + $(\"Match resultat med issue\").first().json.issue.number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "04-collect-14",
+      "name": "Står opgaven stadig i Building?",
+      "position": [
+        2400,
+        80
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04-collect-condition",
+              "leftValue": "={{ $json.labels.map(label => label.name).filter(name => [\"Ideas\",\"Refining\",\"Ready for approval\",\"Approved\",\"Building\",\"Waiting for you\",\"Stuck\",\"Your QA\",\"Done\"].includes(name)).join() === \"Building\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "04-collect-15",
+      "name": "Blev en pull request klargjort?",
+      "position": [
+        2640,
+        80
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04-collect-condition",
+              "leftValue": "={{ $(\"Match resultat med issue\").first().json.result.status === \"done\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "04-collect-16",
+      "name": "Sæt Your QA",
+      "position": [
+        2880,
+        -40
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/issues/\" + $(\"Match resultat med issue\").first().json.issue.number + \"/labels\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ labels: [...new Set([...$json.labels.map(label => label.name).filter(name => ![\"Ideas\",\"Refining\",\"Ready for approval\",\"Approved\",\"Building\",\"Waiting for you\",\"Stuck\",\"Your QA\",\"Done\"].includes(name)), \"Your QA\", ...($(\"Match resultat med issue\").first().json.result.flagged ? [\"Flagged\"] : [])])] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "04-collect-17",
+      "name": "Sæt Waiting for you eller Stuck",
+      "position": [
+        2880,
         200
       ],
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "parameters": {
-        "jsCode": "const http = require('http');\nconst https = require('https');\nfunction request(url, method = 'GET', body, token) {\n  return new Promise((resolve, reject) => {\n    const headers = { 'User-Agent': 'booking-software-factory', 'Accept': 'application/json' };\n    if (token) headers.Authorization = 'Bearer ' + token;\n    if (body !== undefined) headers['Content-Type'] = 'application/json';\n    const req = (url.startsWith('https:') ? https : http).request(url, { method, headers }, res => {\n      let raw = '';\n      res.setEncoding('utf8');\n      res.on('data', chunk => raw += chunk);\n      res.on('error', reject);\n      res.on('end', () => {\n        if (res.statusCode < 200 || res.statusCode >= 300) return reject(new Error(method + ' HTTP ' + res.statusCode + ' ' + raw.slice(0, 250)));\n        try { resolve(raw ? JSON.parse(raw) : null); } catch (error) { reject(error); }\n      });\n    });\n    req.setTimeout(180000, () => req.destroy(new Error('HTTP timeout')));\n    req.on('error', reject);\n    req.end(body === undefined ? undefined : JSON.stringify(body));\n  });\n}\nconst R = (path, method, data) => request($env.FACTORY_RUNNER + path, method, data, $env.FACTORY_KEY);\nconst G = (path, method, data) => R('/github' + path, method, data);\nconst owner = $env.FACTORY_OWNER;\nconst S = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nconst names = issue => issue.labels.map(label => label.name);\nconst has = (issue, state) => names(issue).includes(state);\nconst owned = issue => !issue.pull_request && issue.user.login.toLowerCase() === owner.toLowerCase();\nasync function list(path) {\n  const values = [];\n  for (let page = 1; ; page++) {\n    const batch = await G(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);\n    values.push(...batch);\n    if (batch.length < 100) return values;\n  }\n}\nconst comments = issue => list('/issues/' + issue.number + '/comments');\nconst events = issue => list('/issues/' + issue.number + '/events');\nconst post = (issue, body) => G('/issues/' + issue.number + '/comments', 'POST', { body });\nconst human = c => c.user.login.toLowerCase() === owner.toLowerCase() && !c.body.startsWith('<!-- factory:');\nasync function state(issue, from, to, flagged = false) {\n  const current = await G('/issues/' + issue.number);\n  if (!has(current, from) || names(current).filter(name => S.includes(name)).length !== 1) return false;\n  await G('/issues/' + issue.number + '/labels', 'PUT', { labels: [...new Set([...names(current).filter(name => !S.includes(name)), to, ...(flagged ? ['Flagged'] : [])])] });\n  return true;\n}\nconst open = () => list('/issues?state=open&sort=created&direction=asc');\nconst changes = [];\n\n\nconst { issue, result } = $(\"Match resultat med issue\").first().json;\nconst marker = \"<!-- factory:result:\" + result.job + \" -->\";\nconst question = result.status === \"question\";\nif (!(await comments(issue)).some(c => c.body.startsWith(marker))) {\n  await post(issue, marker + \"\\n\" + (question ? \"**Spørgsmål**\" : \"**Stuck**\") + \"\\n\\n\" + result.summary);\n}\nconst next = question ? \"Waiting for you\" : \"Stuck\";\nawait state(issue, \"Building\", next);\nreturn [{ json: { issue: issue.number, state: next } }];"
+        "method": "PUT",
+        "url": "={{ $env.FACTORY_RUNNER + \"/github\" + \"/issues/\" + $(\"Match resultat med issue\").first().json.issue.number + \"/labels\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.FACTORY_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ labels: [...$json.labels.map(label => label.name).filter(name => ![\"Ideas\",\"Refining\",\"Ready for approval\",\"Approved\",\"Building\",\"Waiting for you\",\"Stuck\",\"Your QA\",\"Done\"].includes(name)), $(\"Match resultat med issue\").first().json.result.status === \"question\" ? \"Waiting for you\" : \"Stuck\"] }) }}",
+        "options": {
+          "timeout": 30000
+        }
       }
     }
   ],
@@ -312,7 +595,69 @@
       "main": [
         [
           {
+            "node": "Find åben pull request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hent GitHub-kommentarer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find åben pull request": {
+      "main": [
+        [
+          {
+            "node": "Klargør pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Klargør pull request": {
+      "main": [
+        [
+          {
             "node": "Åbn eller opdatér pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Åbn eller opdatér pull request": {
+      "main": [
+        [
+          {
+            "node": "Læs aktuel status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hent GitHub-kommentarer": {
+      "main": [
+        [
+          {
+            "node": "Er beskeden allerede sendt?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Er beskeden allerede sendt?": {
+      "main": [
+        [
+          {
+            "node": "Læs aktuel status",
             "type": "main",
             "index": 0
           }
@@ -326,11 +671,51 @@
         ]
       ]
     },
-    "Åbn eller opdatér pull request": {
+    "Skriv spørgsmål eller fejl": {
+      "main": [
+        [
+          {
+            "node": "Læs aktuel status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Læs aktuel status": {
+      "main": [
+        [
+          {
+            "node": "Står opgaven stadig i Building?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Står opgaven stadig i Building?": {
+      "main": [
+        [
+          {
+            "node": "Blev en pull request klargjort?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blev en pull request klargjort?": {
       "main": [
         [
           {
             "node": "Sæt Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sæt Waiting for you eller Stuck",
             "type": "main",
             "index": 0
           }
