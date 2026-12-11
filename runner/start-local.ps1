@@ -8,7 +8,7 @@ foreach ($name in $settings) {
     if ($LASTEXITCODE -or -not $value) { throw "n8n mangler $name." }
     [Environment]::SetEnvironmentVariable($name, $value)
 }
-$env:FACTORY_BIND = '0.0.0.0'
+if (-not $env:FACTORY_BIND) { $env:FACTORY_BIND = '127.0.0.1' }
 if (-not $env:GIT_AUTHOR_EMAIL) {
     $account = gh api user | ConvertFrom-Json
     if ($LASTEXITCODE -or -not $account.id) { throw 'Log ind i gh før start.' }

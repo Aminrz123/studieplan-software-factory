@@ -41,3 +41,7 @@ Brug `FACTORY_MODE=auto`. Runneren kvitterer straks og afslutter i baggrunden. V
 ## Sikkerhedsgrænse
 
 Codex kører med read-only-sandkasse, får kilden med i prompten og foreslår komplette filer som JSON. Runneren validerer filnavne og udfører ændringer i booking/. Den kører tests i en Docker-container med skrivebeskyttet mount og uden netværk. Agentprocessen er stadig på værten og Advanced-kravet om en isoleret agentcontainer er derfor ikke opfyldt. Løsningen merger aldrig kode automatisk.
+
+## AI-review i workflow 4
+
+Når workflow 4 har oprettet eller opdateret en pull request og sat opgaven til Your QA, henter det de ændrede filer og opgavens specifikation. Ollama sammenholder ændringerne og acceptkriterierne og skriver en rådgivende kommentar på PR'en. Prompten ligger i [review-prompt.md](../prompts/review-prompt.md). Gennemgå kommentar, diff og testresultater, før du beslutter, om ændringen skal merges.

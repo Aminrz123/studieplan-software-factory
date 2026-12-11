@@ -171,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.removeprefix("/github")
         route = urlsplit(path).path
         allowed = {
-            "GET": r"/(?:issues|pulls)(?:/\d+(?:/comments|/events)?)?",
+            "GET": r"/(?:(?:issues|pulls)(?:/\d+(?:/comments|/events)?)?|pulls/\d+/files)",
             "POST": r"/(?:pulls|issues/\d+/comments)",
             "PATCH": r"/(?:pulls|issues)/\d+",
             "PUT": r"/issues/\d+/labels",

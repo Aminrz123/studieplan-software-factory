@@ -171,6 +171,27 @@ module.exports = function addOperationNodes(flow, slug, read) {
     http('Sæt Waiting for you eller Stuck', 2880, 200, 'PUT', issueUrl + ' + "/labels"',
       '({ labels: [...' + keepLabels + ', ' + result + '.status === "question" ? "Waiting for you" : "Stuck"] })');
 
+    const pull = selected('Åbn eller opdatér pull request');
+    const reviewFiles = 'Hent ændrede PR-filer';
+    const reviewAdvice = 'Hent opgavens specifikation';
+    const review = 'Bed Ollama om code review';
+    const reviewPrompt = read('../prompts/review-prompt.md').trim();
+    list(reviewFiles, 3120, -40, github + ' + "/pulls/" + ' + pull + '.number + "/files?per_page=100"', { executeOnce: true });
+    list(reviewAdvice, 3360, -40, issueUrl + ' + "/comments?per_page=100"', { executeOnce: true });
+    add(review, 3600, -40, 'httpRequest', 4.2, {
+      method: 'POST', url: expr('$env.FACTORY_OLLAMA + "/api/chat"'),
+      sendBody: true, specifyBody: 'json',
+      jsonBody: expr('({ model: $env.FACTORY_MODEL, stream: false, options: { temperature: 0.1, num_ctx: 12288, num_predict: 600 }, messages: [' +
+        '{ role: "system", content: ' + JSON.stringify(reviewPrompt) + ' }, ' +
+        '{ role: "user", content: JSON.stringify({ issue: ' + chosen + '.issue.body, specification: (' + all(reviewAdvice) +
+        ').findLast(c => c.user?.login.toLowerCase() === $env.FACTORY_OWNER.toLowerCase() && c.body?.startsWith("<!-- factory:refine:"))?.body, ' +
+        'files: (' + all(reviewFiles) + ').filter(file => file.filename).map(file => ({ filename: file.filename, patch: file.patch })) }).slice(0, 18000) }] })'),
+      options: { timeout: 180000 }
+    }, { executeOnce: true });
+    check('Er der et AI-review?', 3840, -40, 'Boolean($json.message?.content?.trim())');
+    http('Skriv AI-review på PR', 4080, -40, 'POST', github + ' + "/issues/" + ' + pull + '.number + "/comments"',
+      '({ body: ' + JSON.stringify('**AI-review (Ollama) · Rådgivende**\n\n') + ' + $json.message.content.trim() })');
+
     start('Bruger vi runneren?');
     connect('Bruger vi runneren?', results);
     connect(results, issues);
@@ -186,5 +207,10 @@ module.exports = function addOperationNodes(flow, slug, read) {
     connect('Læs aktuel status', 'Står opgaven stadig i Building?');
     connect('Står opgaven stadig i Building?', 'Blev en pull request klargjort?');
     connect('Blev en pull request klargjort?', 'Sæt Your QA', 'Sæt Waiting for you eller Stuck');
+    connect('Sæt Your QA', reviewFiles);
+    connect(reviewFiles, reviewAdvice);
+    connect(reviewAdvice, review);
+    connect(review, 'Er der et AI-review?');
+    connect('Er der et AI-review?', 'Skriv AI-review på PR');
   }
 };
